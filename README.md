@@ -21,7 +21,7 @@ member approves or rejects every request.
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
     C[Chat page] --> API[FastAPI]
     API --> L[Load policies]
     L --> A[AI model]
