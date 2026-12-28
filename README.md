@@ -79,7 +79,7 @@ copy .env.example .env    # then fill in the three values
 .\run.bat
 ```
 
-Open http://localhost:8000 for the chat and http://localhost:8000/staff for the dashboard.
+Open http://localhost:8001 for the chat and http://localhost:8001/staff for the dashboard.
 `scripts.seed` deletes and recreates the shop's tables.
 
 | Setting | Meaning |
