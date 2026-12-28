@@ -1,0 +1,10 @@
+# Private settings (keys, passwords)
+.env
+
+# Helpers and old notes that stay on one laptop
+local/
+
+# Files Python creates by itself
+__pycache__/
+*.pyc
+.pytest_cache/

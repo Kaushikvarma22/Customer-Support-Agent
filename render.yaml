@@ -1,0 +1,16 @@
+# Tells Render how to run the app. Secret values are typed on Render's website.
+services:
+  - type: web
+    name: customer-support-agent
+    runtime: docker
+    plan: free
+    region: singapore  # same region as the database
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass  # deploy only after the tests pass
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_TOKEN
+        generateValue: true  # Render creates a long random staff password

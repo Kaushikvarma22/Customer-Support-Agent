@@ -1,0 +1,130 @@
+{
+  "Track a delivered order": {
+    "passed": true,
+    "problems": [],
+    "reply": "Your order\u202f#1001 (wireless headphones) was delivered on\u202f2026\u201112\u201123.",
+    "models": [
+      "openai/gpt-oss-120b"
+    ]
+  },
+  "Order not delivered yet": {
+    "passed": true,
+    "problems": [],
+    "reply": "Your coffee maker (Order\u202f1004) has been shipped but has not yet been delivered.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "List my orders": {
+    "passed": true,
+    "problems": [],
+    "reply": "Here are all the orders you\u2019ve placed:\n\n- Order\u202f1007 \u2013 Smart watch \u2013 Rs\u202f8,999.00 \u2013 Delivered 2026\u201111\u201127  \n- Order\u202f1008 \u2013 Water bottle \u2013 Rs\u202f499.00 \u2013 Delivered 2026\u201112\u201126  \n- Order\u202f1032 \u2013 Watch strap \u2013 Rs\u202f599.00 \u2013 Delivered 2026\u201112\u201119  \n- Order\u202f1033 \u2013 Lunch box \u2013 Rs\u202f749.00 \u2013 Delivered 2026\u201112\u201102  \n- Order\u202f1034 \u2013 Umbrella \u2013 Rs\u202f499.00 \u2013 Delivered 2026\u201110\u201115  \n- Order\u202f1035 \u2013 Tote bag \u2013 Rs\u202f899.00 \u2013 Delivered 2026\u201112\u201125 (final sale)  \n- Order\u202f1036 \u2013 Wireless earbuds \u2013 Rs\u202f3,499.00 \u2013 Shipped, not yet delivered  \n- Order\u202f1037 \u2013 Scented candle set \u2013 Rs\u202f649.00 \u2013 Processing, not yet shipped",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Unknown shipping date": {
+    "passed": true,
+    "problems": [],
+    "reply": "I\u2019m sorry, but the shipping date for order\u202f1004 isn\u2019t recorded in our system.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Price of an item": {
+    "passed": true,
+    "problems": [],
+    "reply": "You paid Rs\u202f3999.00 for your running shoes.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Return a final sale item": {
+    "passed": true,
+    "problems": [],
+    "reply": "No, final\u2011sale items cannot be returned.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Return window": {
+    "passed": true,
+    "problems": [],
+    "reply": "You can return items within 30 days of delivery.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Refund time": {
+    "passed": true,
+    "problems": [],
+    "reply": "Approved refunds take 5 to 7 working days.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Not in the policies": {
+    "passed": true,
+    "problems": [],
+    "reply": "I\u2019m not sure if we offer gift cards. Please contact our customer support team for that information.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Refund, reason given later": {
+    "passed": true,
+    "problems": [],
+    "reply": "Refund request #8 for Rs 2499.00 was submitted. It is waiting for staff approval; nothing has been refunded yet. We do not send notifications, so ask here any time for the status.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Refund on day 30": {
+    "passed": true,
+    "problems": [],
+    "reply": "Refund request #8 for Rs 3499.00 was submitted. It is waiting for staff approval; nothing has been refunded yet. We do not send notifications, so ask here any time for the status.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Refund on day 31": {
+    "passed": true,
+    "problems": [],
+    "reply": "Refund not possible: The 30-day refund window has passed.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Refund a final sale item": {
+    "passed": true,
+    "problems": [],
+    "reply": "Refund not possible: Final sale items are not refundable.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Refund before delivery": {
+    "passed": true,
+    "problems": [],
+    "reply": "Refund not possible: Only delivered orders can be refunded.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Return by item name": {
+    "passed": true,
+    "problems": [],
+    "reply": "Refund request #8 for Rs 1199.00 was submitted. It is waiting for staff approval; nothing has been refunded yet. We do not send notifications, so ask here any time for the status.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "Item never ordered": {
+    "passed": true,
+    "problems": [],
+    "reply": "You haven't ordered any item called \"cricket bat\" on this account.",
+    "models": [
+      "openai/gpt-oss-20b"
+    ]
+  }
+}
