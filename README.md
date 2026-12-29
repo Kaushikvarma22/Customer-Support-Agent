@@ -109,7 +109,7 @@ Other visitors can see what you type, so don't enter anything personal.
 Priya Menon · Arjun Reddy · Sneha Kulkarni · Imran Sheikh · Lakshmi Pillai · George Mathew
 
 If you run the project yourself, the pages are at http://localhost:8001 (only while `run.bat` is
-running). For the same logins, set `CUSTOMER_PASSWORD=Customer@22` and `ADMIN_TOKEN=kaushik` in your
+running). For the same logins, set `CUSTOMER_PASSWORD=Customer@22` and `ADMIN_TOKEN=Staff@22` in your
 `.env`.
 
 ## Settings
