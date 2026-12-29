@@ -6,9 +6,15 @@ member approves or rejects every request.
 
 **Python · LangGraph · LangChain · FastAPI · PostgreSQL (Neon) · Groq · Docker**
 
-**Live demo: https://customer-support-agent-t0a1.onrender.com**: sign in as `Asha Rao` with password
-`Customer@22` ([more names](#demo-logins)). The free server sleeps when unused, so the first visit can
-take about a minute. The data is made up and shared by all visitors.
+**Live demo**
+
+| Who | Link | Sign in with |
+|---|---|---|
+| Customer | https://customer-support-agent-t0a1.onrender.com | Name `Asha Rao` ([more names](#demo-logins)), password `Customer@22` |
+| Staff | https://customer-support-agent-t0a1.onrender.com/staff | Password `Staff@22` |
+
+The free server sleeps when unused, so the first visit can take about a minute. The data is made up
+and shared by all visitors.
 
 ## Screenshots
 
