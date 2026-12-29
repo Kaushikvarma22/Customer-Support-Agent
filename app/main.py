@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from app import auth, history, limits, refunds
 from app.agent import ask, ask_as_staff
+from app.ai_key import failure_code
 from app.db import connect, log_action
 
 app = FastAPI(title="Customer Support Agent")
@@ -210,10 +211,16 @@ def answer_chat(ask_agent, request: ChatRequest, http_request: Request, customer
         log.warning("AI usage limit reached")
         raise HTTPException(429, "The assistant has reached its AI usage limit, so it cannot "
                                  "reply right now. Please try again later.")
-    except Exception:
-        # Full details go to the terminal; the customer sees a plain message.
-        log.exception("chat failed")
-        raise HTTPException(503, "The assistant is unavailable. Please try again.")
+    except Exception as error:
+        # Details go to the terminal; the customer sees a plain message.
+        code = failure_code(error)
+        if code:
+            # No traceback here: it can contain the API key.
+            log.error("chat failed: %s", code)
+        else:
+            log.exception("chat failed")
+        raise HTTPException(503, "The assistant is unavailable. Please try again.",
+                            headers={"X-Error-Code": code or "internal"})
     history.save(owner, conversation_id, request.message, answer)
     return {"answer": answer, "conversation_id": conversation_id}
 

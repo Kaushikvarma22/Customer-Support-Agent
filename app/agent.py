@@ -15,6 +15,7 @@ from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
 from app import history
+from app.ai_key import groq_key
 from app.db import connect
 from app.staff_tools import SHOP_TOOLS
 from app.tools import LOOKUP_TOOLS, TOOLS
@@ -89,8 +90,11 @@ class State(MessagesState):
 
 
 def build_model(tools):
+    key = groq_key()
+
     def build(name, retries):
-        return ChatGroq(model=name, temperature=0, max_retries=retries, timeout=30).bind_tools(tools)
+        return ChatGroq(model=name, api_key=key, temperature=0, max_retries=retries,
+                        timeout=30).bind_tools(tools)
 
     # Each model has its own usage limit. When the main one is used up, use the other.
     return build(MODEL, 0).with_fallbacks(

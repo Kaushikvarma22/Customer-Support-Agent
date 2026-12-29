@@ -63,7 +63,7 @@ Screenshots use made-up data.
 - **Action log:** order lookups, refund requests, refusals and staff decisions are recorded
 - **Limits:** caps on chat messages and on wrong staff passwords
 - **Friendly pages:** guided help in the chat, a refund inbox, clickable charts, CSV export and dark mode
-- **Tested:** 88 automated tests, including attacks that assume the model is fully manipulated
+- **Tested:** 97 automated tests, including attacks that assume the model is fully manipulated
 
 ## Architecture
 
@@ -181,6 +181,7 @@ app/
   auth.py      Customer sign-in
   history.py   Saved chats
   agent.py     LangGraph flow and instructions
+  ai_key.py    Tidies the AI key and labels AI failures
   tools.py     What the model is allowed to do
   refunds.py   Refund rules and decisions
   limits.py    Message and password limits
