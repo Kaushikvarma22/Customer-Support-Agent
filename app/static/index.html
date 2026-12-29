@@ -11,26 +11,36 @@
     <div class="brand"><span class="logo">S</span><div><strong>ShopEase</strong><small>Customer support</small></div></div>
     <nav>
       <button id="theme" class="ghost" type="button">Light / Dark</button>
+      <button id="signout" class="ghost" type="button" hidden>Sign out</button>
       <a class="ghost" href="/staff">Staff dashboard</a>
     </nav>
   </header>
 
-  <main class="layout">
+  <form id="login" class="panel login" hidden>
+    <h2>Customer sign in</h2>
+    <p class="muted">Sign in to see your orders and get help.</p>
+    <input id="username" placeholder="Your name, e.g. Asha Rao" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button class="primary">Sign in</button>
+    <p id="login-error" class="error-text" aria-live="polite"></p>
+  </form>
+
+  <main id="shop" class="layout" hidden>
     <aside class="panel sidebar">
       <div class="profile">
         <span id="avatar" class="avatar"></span>
-        <label>Signed in as (demo)
-          <select id="customer"></select>
-        </label>
+        <div><small>Signed in as</small><strong id="name"></strong></div>
       </div>
       <div id="filters" class="chips" role="group" aria-label="Filter orders"></div>
       <div id="orders" class="orders"></div>
+      <small>Note: final sale items cannot be refunded.</small>
     </aside>
 
     <section class="panel conversation">
       <div class="conversation-head">
         <span class="avatar bot">AI</span>
         <div><strong>Support assistant</strong><small><i class="dot"></i> Online. Refunds are approved by staff.</small></div>
+        <select id="history" class="history" aria-label="Saved chats"></select>
         <button id="reset" class="ghost" type="button">New chat</button>
       </div>
       <div id="chat" aria-live="polite"></div>

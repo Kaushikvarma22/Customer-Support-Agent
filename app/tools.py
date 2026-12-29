@@ -13,8 +13,8 @@ from app import refunds
 from app.db import connect, log_action
 
 SELECT_ORDERS = (
-    "SELECT o.*, r.status AS refund_status FROM orders o "
-    "LEFT JOIN refund_requests r ON r.order_id = o.id "
+    "SELECT o.*, r.status AS refund_status, r.staff_note, r.staff_message, r.attempts FROM orders o "
+    "LEFT JOIN latest_refunds r ON r.order_id = o.id "
 )
 NOT_FOUND = "There is no order with that number on your account."
 
@@ -24,7 +24,13 @@ CustomerId = Annotated[int, InjectedState("customer_id")]
 def describe(order: dict) -> str:
     delivered = order["delivered_on"] or "not yet"
     sale = ", final sale item" if order["final_sale"] else ""
-    refund = f", refund request {order['refund_status']}" if order["refund_status"] else ""
+    refund = ""
+    if order["refund_status"]:
+        note = f", staff note: {order['staff_note']}" if order.get("staff_note") else ""
+        if order.get("staff_message"):
+            note += f", message from staff: {order['staff_message']}"
+        refund = (f", refund request {order['refund_status']}{note}, "
+                  f"{order['attempts']} of {refunds.MAX_REQUESTS} requests used")
     # For an order in transit, the only date is the order date, and the AI kept
     # reporting it as the shipping date. So it is not given one to misuse.
     ordered = "" if order["status"] == "shipped" else f", ordered {order['ordered_on']}"
@@ -68,3 +74,4 @@ def request_refund(customer_id: CustomerId, order_id: int | None = None,
 
 
 TOOLS = [list_my_orders, get_order, request_refund]
+LOOKUP_TOOLS = [list_my_orders, get_order]  # for the staff assistant

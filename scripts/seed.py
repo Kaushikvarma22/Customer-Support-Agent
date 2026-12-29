@@ -99,8 +99,8 @@ POLICIES = [
     ("returns", "Delivered items can be returned within 30 days of delivery. "
                 "Final sale items cannot be returned."),
     ("refunds", "A refund can be requested for a delivered order within 30 days of delivery, "
-                "once per order. Final sale items are not refundable. A staff member approves "
-                "or rejects every request. Approved refunds take 5 to 7 working days."),
+                "at most twice per order: if it is rejected, one more request is allowed. "
+                "Final sale items are not refundable. A staff member approves or rejects every request. Approved refunds take 5 to 7 working days."),
     ("cancellation", "Orders can be cancelled only while they are still processing. "
                      "Please contact staff to cancel."),
 ]
@@ -175,7 +175,9 @@ def main() -> None:
 
     # One transaction: either everything is saved or nothing is.
     with connect() as conn:
-        conn.execute("DROP TABLE IF EXISTS action_log, refund_requests, orders, policies, customers")
+        conn.execute("DROP VIEW IF EXISTS latest_refunds")
+        conn.execute("DROP TABLE IF EXISTS action_log, refund_requests, orders, policies, customers, "
+                     "chat_messages")
         create_tables(conn)
         with conn.cursor() as cur:
             cur.executemany("INSERT INTO customers VALUES (%s, %s, %s)", CUSTOMERS)

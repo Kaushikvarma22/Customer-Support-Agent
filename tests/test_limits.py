@@ -1,15 +1,16 @@
 """Limits on chat messages and staff password guesses."""
 from fastapi.testclient import TestClient
 
-from app import limits
+from app import auth, limits
 from app.main import app
 from tests.conftest import STAFF
 
 client = TestClient(app)
-MESSAGE = {"customer_id": 1, "message": "hello"}
+client.cookies.set(auth.COOKIE, auth.make_token(1))
+MESSAGE = {"message": "hello"}
 
 
-def test_a_visitor_cannot_flood_the_chat(monkeypatch):
+def test_a_visitor_cannot_flood_the_chat(db, monkeypatch):
     calls = []
     monkeypatch.setattr("app.main.ask", lambda *args: calls.append(args) or "hi")
 

@@ -25,8 +25,10 @@ let lastSeen = "";
 let filter = "All";
 let sort = { key: "id", direction: 1 };
 
-async function call(path, method = "GET") {
-  const response = await fetch(path, { method, headers: { "X-Admin-Token": password } });
+async function call(path, method = "GET", body = undefined) {
+  const headers = { "X-Admin-Token": password };
+  if (body) headers["Content-Type"] = "application/json";
+  const response = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
   if (response.status === 401) throw new Error("Wrong staff password.");
   if (response.status === 429) throw new Error("Too many wrong passwords. Try again in 15 minutes.");
   if (!response.ok) throw new Error("That did not work. Reload and try again.");
@@ -38,6 +40,46 @@ function notify(message) {
   toast.className = "show";
   clearTimeout(notify.timer);
   notify.timer = setTimeout(() => { toast.className = ""; }, 3000);
+}
+
+// Notes being typed, so that redrawing the cards does not lose them.
+const notes = new Map();
+
+function noteBox(id) {
+  const box = el("textarea", { rows: "2", maxlength: "500",
+    placeholder: "Note to the customer (optional)", oninput: () => notes.set(id, box.value) });
+  box.value = notes.get(id) || "";
+  return box;
+}
+
+// Staff may send one message per request, to ask for more detail.
+const questions = new Map();
+
+function messageBox(request) {
+  if (request.staff_message) {
+    return el("p", { class: "explanation staff-note" },
+      el("strong", { text: "You asked: " }), request.staff_message);
+  }
+  const box = el("textarea", { rows: "2", maxlength: "500",
+    placeholder: "Ask the customer for more detail (once only)",
+    oninput: () => questions.set(request.id, box.value) });
+  box.value = questions.get(request.id) || "";
+  const button = el("button", { class: "outline small", type: "button", text: "Send message" });
+  button.onclick = async () => {
+    const message = box.value.trim();
+    if (message.length < 3) return notify("Type your question first.");
+    button.disabled = true;
+    try {
+      await call(`/admin/refunds/${request.id}/message`, "POST", { message });
+      questions.delete(request.id);
+      notify("Message sent to the customer.");
+      await refresh(true);
+    } catch (error) {
+      notify(error.message);
+      button.disabled = false;
+    }
+  };
+  return el("div", { class: "ask" }, box, button);
 }
 
 // The first click asks "sure?", the second one does it.
@@ -53,7 +95,8 @@ function decisionButton(label, id, action) {
     }
     button.disabled = true;
     try {
-      await call(`/admin/refunds/${id}/${action}`, "POST");
+      await call(`/admin/refunds/${id}/${action}`, "POST", { note: notes.get(id) || "" });
+      notes.delete(id);
       notify(`Request #${id}: ${action === "approve" ? "approved" : "rejected"}.`);
       await refresh(true);
     } catch (error) {
@@ -64,6 +107,13 @@ function decisionButton(label, id, action) {
   return button;
 }
 
+function showFinalSale() {
+  filter = "Final sale";
+  search.value = "";
+  renderOrders();
+  openTab("orders");
+}
+
 function renderStats() {
   const count = (status) => data.orders.filter((o) => o.refund_status === status).length;
   const cards = [
@@ -71,9 +121,14 @@ function renderStats() {
     ["Rejected", count("rejected"), "rejected"], ["Orders", data.orders.length, "shipped"],
     ["On the way", data.orders.filter((o) => o.status !== "delivered").length, "shipped"],
     ["Customers", new Set(data.orders.map((o) => o.email)).size, "agent-stat"],
+    ["Final sale", data.orders.filter((o) => o.final_sale).length, "final-sale", showFinalSale],
   ];
-  byId("stats").replaceChildren(...cards.map(([label, value, kind]) =>
-    el("div", { class: `stat ${kind}` }, el("strong", { text: value }), el("span", { text: label }))));
+  // A card with an action is a button; the others are plain boxes.
+  byId("stats").replaceChildren(...cards.map(([label, value, kind, action]) =>
+    el(action ? "button" : "div",
+      action ? { class: `stat ${kind}`, type: "button", title: "Show these orders", onclick: action }
+        : { class: `stat ${kind}` },
+      el("strong", { text: value }), el("span", { text: label }))));
 }
 
 function renderPending() {
@@ -86,7 +141,11 @@ function renderPending() {
         el("strong", { class: "amount", text: rupees(request.amount) })),
       el("p", {}, el("strong", { text: request.item }),
         ` · delivered ${niceDate(request.delivered_on)}`),
-      el("blockquote", { text: request.reason }),
+      el("blockquote", { class: "explanation", text: request.reason }),
+      request.attempt > 1 ? el("p", { class: "notice", text:
+        `Second and last request. Rejected before${request.previous_note ? `: ${request.previous_note}` : "."}` }) : null,
+      messageBox(request),
+      noteBox(request.id),
       el("div", { class: "actions" },
         decisionButton("Approve", request.id, "approve"),
         decisionButton("Reject", request.id, "reject"))));
@@ -120,7 +179,7 @@ function renderOrders() {
   byId("orders").replaceChildren(...shown.map((o) => el("tr", { onclick: () => showDetail(o) },
     el("td", {}, el("button", { class: "sort link", type: "button", text: o.id })),
     el("td", { text: o.customer }),
-    el("td", { text: o.item }),
+    el("td", {}, `${o.item} `, o.final_sale ? badge("final sale", "final-sale") : null),
     el("td", { text: rupees(o.amount) }),
     el("td", {}, badge(o.status, o.status)),
     el("td", { text: niceDate(o.delivered_on) }),
@@ -141,6 +200,9 @@ function showDetail(o) {
     ["Final sale", o.final_sale ? "Yes" : "No"],
     ["Refund request", o.refund_status || "None"],
     ["Refund reason", o.refund_reason],
+    ["Message to customer", o.staff_message],
+    ["Staff note", o.staff_note],
+    ["Requests used", o.attempts ? `${o.attempts} of 2` : ""],
     ["Requested", niceDate(o.refund_requested_at)],
     ["Decided", niceDate(o.refund_decided_at)],
     ["Refund check", o.refund_check],
@@ -216,6 +278,7 @@ async function refresh(force = false) {
   renderCustomers();
   renderPolicies();
   renderLog();
+  assistantTab.update(data.orders);
 }
 
 function signOut() {
@@ -226,6 +289,9 @@ function signOut() {
   lockButton.hidden = true;
   login.hidden = false;
   byId("detail").close();
+  assistantTab.reset();
+  notes.clear();
+  questions.clear();
   for (const id of ["stats", "pending", "orders", "customer-cards", "policy-cards", "log", "detail"]) {
     byId(id).replaceChildren();
   }
@@ -252,7 +318,7 @@ search.oninput = renderOrders;
 
 const pages = {
   refunds: byId("refunds"), orders: byId("orders-tab"), customers: byId("customers"),
-  policies: byId("policies"), activity: byId("activity"),
+  policies: byId("policies"), activity: byId("activity"), assistant: byId("assistant"),
 };
 for (const tab of document.querySelectorAll("[data-tab]")) tab.onclick = () => openTab(tab.dataset.tab);
 

@@ -8,6 +8,7 @@ load_dotenv()
 TEST_SCHEMA = "test_support"
 os.environ["DB_SCHEMA"] = TEST_SCHEMA
 os.environ["ADMIN_TOKEN"] = "test-staff-password"
+os.environ["CUSTOMER_PASSWORD"] = "test-customer-password"
 
 from app import limits  # noqa: E402  (must come after the settings above)
 from app.db import connect  # noqa: E402

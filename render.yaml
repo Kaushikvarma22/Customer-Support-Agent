@@ -14,3 +14,5 @@ services:
         sync: false
       - key: ADMIN_TOKEN
         generateValue: true  # Render creates a long random staff password
+      - key: CUSTOMER_PASSWORD
+        sync: false  # shared by all demo customers

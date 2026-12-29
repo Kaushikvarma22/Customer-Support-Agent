@@ -33,8 +33,7 @@ CREATE TABLE IF NOT EXISTS policies (
 
 CREATE TABLE IF NOT EXISTS refund_requests (
     id          SERIAL PRIMARY KEY,
-    -- UNIQUE: the database itself refuses a second request for one order.
-    order_id    INTEGER NOT NULL UNIQUE REFERENCES orders (id),
+    order_id    INTEGER NOT NULL REFERENCES orders (id),
     reason      TEXT NOT NULL,
     status      TEXT NOT NULL DEFAULT 'pending'
                 CHECK (status IN ('pending', 'approved', 'rejected')),
@@ -51,6 +50,34 @@ CREATE TABLE IF NOT EXISTS action_log (
     order_id     BIGINT,  -- not a foreign key: wrong order numbers are logged too
     detail       TEXT NOT NULL DEFAULT ''
 );
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id               SERIAL PRIMARY KEY,
+    owner            TEXT NOT NULL,
+    conversation_id  TEXT NOT NULL,
+    role             TEXT NOT NULL CHECK (role IN ('user', 'agent')),
+    body             TEXT NOT NULL,
+    at               TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chat_messages_by_owner ON chat_messages (owner, conversation_id);
+
+-- Changes since the first version. Safe to run again, and they keep existing data.
+ALTER TABLE refund_requests ADD COLUMN IF NOT EXISTS staff_note TEXT NOT NULL DEFAULT '';
+ALTER TABLE refund_requests ADD COLUMN IF NOT EXISTS staff_message TEXT NOT NULL DEFAULT '';
+ALTER TABLE refund_requests DROP CONSTRAINT IF EXISTS refund_requests_order_id_key;
+-- The database itself refuses a second request while one is waiting or approved.
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_refund_per_order
+    ON refund_requests (order_id) WHERE status <> 'rejected';
+ALTER TABLE action_log DROP CONSTRAINT IF EXISTS action_log_actor_check;
+ALTER TABLE action_log ADD CONSTRAINT action_log_actor_check
+    CHECK (actor IN ('agent', 'staff', 'customer'));
+
+-- The newest request for each order, and how many there have been.
+DROP VIEW IF EXISTS latest_refunds;
+CREATE VIEW latest_refunds AS
+    SELECT DISTINCT ON (order_id) *, count(*) OVER (PARTITION BY order_id) AS attempts
+    FROM refund_requests
+    ORDER BY order_id, id DESC;
 """
 
 

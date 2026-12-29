@@ -42,8 +42,9 @@ class Limit:
 CHAT_PER_MINUTE = Limit(5, MINUTE)
 CHAT_PER_DAY = Limit(30, DAY)
 CHAT_SITE_PER_DAY = Limit(200, DAY)
-# Wrong staff passwords per visitor.
+# Wrong staff passwords, and wrong customer sign-ins, per visitor.
 WRONG_PASSWORDS = Limit(5, 15 * MINUTE)
+WRONG_LOGINS = Limit(5, 15 * MINUTE)
 
 
 def allow_chat(visitor: str) -> bool:
@@ -57,5 +58,6 @@ def allow_chat(visitor: str) -> bool:
 
 
 def reset() -> None:
-    for limit in (CHAT_PER_MINUTE, CHAT_PER_DAY, CHAT_SITE_PER_DAY, WRONG_PASSWORDS):
+    for limit in (CHAT_PER_MINUTE, CHAT_PER_DAY, CHAT_SITE_PER_DAY, WRONG_PASSWORDS,
+                  WRONG_LOGINS):
         limit.clear()

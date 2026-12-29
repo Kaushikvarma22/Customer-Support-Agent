@@ -10,13 +10,21 @@ member approves or rejects every request.
 
 ## Highlights
 
-- **Rules in code:** delivered orders only, within 30 days, no final sale items, one request per order
-- **Human in the loop:** requests wait in a queue until staff decide on a password-protected dashboard
+- **Rules in code:** delivered orders only, within 30 days, no final sale items, at most two requests per order
+- **Human in the loop:** requests wait in a queue until staff decide, with a note to the customer
+- **Ask the customer:** staff can send one message per waiting request, and the customer's next
+  chat message goes back to staff as the reply
+- **Saved chats:** customer and staff conversations are stored and can be reopened; each person
+  sees only their own
+- **Second chance:** a rejected request can be made once more, with a fuller explanation
+- **Staff assistant:** staff can search one customer or the whole shop and ask questions about it;
+  it has no refund tool
+- **Customer sign-in:** a signed, HTTP-only cookie decides whose orders are shown
 - **Data isolation:** the app supplies the customer number to the tools, so the model cannot choose it
 - **Honest refund replies:** the result of a refund request is written by code, not by the model
 - **Action log:** order lookups, refund requests, refusals and staff decisions are recorded
 - **Limits:** caps on chat messages and on wrong staff passwords
-- **Tested:** 46 automated tests, including attacks that assume the model is fully manipulated
+- **Tested:** 88 automated tests, including attacks that assume the model is fully manipulated
 
 ## Architecture
 
@@ -74,19 +82,43 @@ git clone https://github.com/Kaushikvarma22/Customer-Support-Agent.git
 cd Customer-Support-Agent
 python -m venv $env:USERPROFILE\.venvs\support-agent
 & $env:USERPROFILE\.venvs\support-agent\Scripts\python.exe -m pip install -r requirements-dev.txt
-copy .env.example .env    # then fill in the three values
+copy .env.example .env    # then fill in the four values
 & $env:USERPROFILE\.venvs\support-agent\Scripts\python.exe -m scripts.seed
 .\run.bat
 ```
 
 Open http://localhost:8001 for the chat and http://localhost:8001/staff for the dashboard.
-`scripts.seed` deletes and recreates the shop's tables.
+`scripts.seed` deletes and recreates the shop's tables. After pulling a newer version, run
+`python -m scripts.migrate` instead to update the tables and keep the data.
+
+## Demo logins
+
+To use the logins below, set these two lines in your `.env`:
+
+```
+CUSTOMER_PASSWORD=Customer@22
+ADMIN_TOKEN=kaushik
+```
+
+| Who | Page | Sign in with |
+|---|---|---|
+| Customer | http://localhost:8001 | A full name from the list below, password `Customer@22` |
+| Staff | http://localhost:8001/staff | Password `kaushik` |
+
+**Customer names:** Asha Rao · Vikram Shah · Meera Iyer · Rahul Nair · Fatima Khan · Daniel Joseph ·
+Priya Menon · Arjun Reddy · Sneha Kulkarni · Imran Sheikh · Lakshmi Pillai · George Mathew
+
+These passwords are for trying the demo on your own computer with made-up data. Use different,
+private ones for anything online.
+
+## Settings
 
 | Setting | Meaning |
 |---|---|
 | `GROQ_API_KEY` | Key for the AI models |
 | `DATABASE_URL` | PostgreSQL connection string |
 | `ADMIN_TOKEN` | Staff password; use a long random one online |
+| `CUSTOMER_PASSWORD` | Password shared by the demo customers |
 | `GROQ_MODEL` | Optional, default `openai/gpt-oss-120b` |
 | `GROQ_FALLBACK_MODEL` | Optional, used at the usage limit, default `openai/gpt-oss-20b` |
 
@@ -101,14 +133,17 @@ every push against a temporary PostgreSQL database, and builds the Docker image.
 
 ## Deployment
 
-In Render choose **New → Blueprint**, pick this repository and enter `GROQ_API_KEY` and
-`DATABASE_URL`. Render generates the staff password, and deploys only after the tests pass.
+In Render choose **New → Blueprint**, pick this repository and enter `GROQ_API_KEY`,
+`DATABASE_URL` and `CUSTOMER_PASSWORD`. Render generates the staff password, and deploys only
+after the tests pass.
 
 ## Project structure
 
 ```
 app/
   main.py      Web addresses and staff password check
+  auth.py      Customer sign-in
+  history.py   Saved chats
   agent.py     LangGraph flow and instructions
   tools.py     What the model is allowed to do
   refunds.py   Refund rules and decisions
@@ -122,8 +157,10 @@ evaluation/    Scripted conversations and results
 
 ## Limits
 
-- The customer picker is for the demo and is not a login, so visitors can view any demo customer.
+- All demo customers share one password, so anyone who has it can sign in as any of them. A real
+  shop would give each customer their own, stored hashed.
+- Restarting the app signs everyone out.
 - Approving a request only changes its status. No money moves.
-- Chat memory and limit counts are held in memory and reset when the app restarts.
+- Chats are saved as plain text. Limit counts reset when the app restarts.
 - A message that asks for a refund and something else gets only the refund answer.
 - The free AI allowance is small, so the demo can reach its usage limit.

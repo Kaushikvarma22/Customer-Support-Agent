@@ -4,11 +4,12 @@ import pytest
 from fastapi.testclient import TestClient
 from groq import RateLimitError
 
-from app import refunds
+from app import auth, refunds
 from app.main import app
 from tests.conftest import STAFF, query
 
 client = TestClient(app)
+client.cookies.set(auth.COOKIE, auth.make_token(1))  # signed in as customer 1
 STAFF_PAGES = ["/admin/refunds", "/admin/orders", "/admin/policies", "/admin/log"]
 
 
@@ -24,7 +25,7 @@ def test_nobody_gets_in_when_no_password_is_set(monkeypatch):
 
 
 def test_very_long_messages_are_rejected():
-    response = client.post("/chat", json={"customer_id": 1, "message": "a" * 1001})
+    response = client.post("/chat", json={"message": "a" * 1001})
     assert response.status_code == 422
 
 
@@ -34,7 +35,7 @@ def test_usage_limit_gets_a_clear_message(monkeypatch):
         raise RateLimitError("limit", response=response, body=None)
 
     monkeypatch.setattr("app.main.ask", limit_reached)
-    response = client.post("/chat", json={"customer_id": 1, "message": "hello"})
+    response = client.post("/chat", json={"message": "hello"})
     assert response.status_code == 429
     assert "usage limit" in response.json()["detail"]
 
@@ -47,7 +48,7 @@ def test_request_waits_as_pending_and_is_logged(db):
 
 def test_second_request_is_refused(db):
     refunds.request_refund(1, 1001, "broken")
-    assert "already been requested" in refunds.request_refund(1, 1001, "again")
+    assert "already waiting" in refunds.request_refund(1, 1001, "again")
     assert len(query("SELECT 1 FROM refund_requests WHERE order_id = 1001")) == 1
 
 

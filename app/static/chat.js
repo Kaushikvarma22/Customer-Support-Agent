@@ -1,4 +1,7 @@
-const customerSelect = document.getElementById("customer");
+const login = document.getElementById("login");
+const shop = document.getElementById("shop");
+const signOutButton = document.getElementById("signout");
+const loginError = document.getElementById("login-error");
 const chat = document.getElementById("chat");
 const form = document.getElementById("form");
 const input = document.getElementById("message");
@@ -7,18 +10,23 @@ const resetButton = document.getElementById("reset");
 const suggestions = document.getElementById("suggestions");
 const filters = document.getElementById("filters");
 const ordersList = document.getElementById("orders");
+const historyList = document.getElementById("history");
 
-const FILTERS = ["all", "delivered", "shipped", "processing"];
-const STEPS = ["processing", "shipped", "delivered"];
-const REASONS = ["it arrived damaged", "it stopped working", "it is the wrong size", "I changed my mind"];
+const FILTERS = {
+  all: () => true,
+  delivered: (o) => o.status === "delivered",
+  shipped: (o) => o.status === "shipped",
+  processing: (o) => o.status === "processing",
+  "final sale": (o) => o.final_sale,
+};
+const REASONS = ["it arrived damaged", "it stopped working", "wrong size", "I changed my mind"];
 
-let customers = [];
+let account = null;  // the signed-in customer's name and orders
 let conversationId = null;
 let filter = "all";
 let openOrder = null;
 let busy = false;
-
-const currentCustomer = () => customers.find((c) => c.id === Number(customerSelect.value));
+let refundFor = null;  // the order being explained in the chat, if any
 
 function setSuggestions(items) {
   suggestions.replaceChildren(...items.map(([label, action]) =>
@@ -33,120 +41,240 @@ function defaultSuggestions() {
   ].map((text) => [text, () => send(text)]));
 }
 
-// Fills in the refund sentence and offers common reasons to finish it.
+// A refund is asked for in the chat: the next message typed is the explanation.
 function startRefund(order) {
-  const start = `I want a refund for order ${order.id} because `;
-  input.value = start;
+  if (busy) return;
+  refundFor = order;
+  const adding = order.refund_status === "pending";
+  addMessage(adding
+    ? (order.staff_message ? `Staff asked: "${order.staff_message}" Type your reply for order ${order.id} below.`
+      : `Order ${order.id} (${order.item}): what else should staff know? Type it below.`)
+    : `Why would you like a refund for order ${order.id} (${order.item})? Explain it below, or start with a common reason.`,
+    "agent");
+  input.value = "";
+  input.maxLength = 500;
+  input.placeholder = adding ? "Add more explanation" : "Explain why you need a refund";
+  const reasons = adding ? [] : REASONS.map((reason) => [reason, () => {
+    input.value = `${reason[0].toUpperCase()}${reason.slice(1)}. `;
+    input.focus();
+  }]);
+  setSuggestions([...reasons, ["Cancel", endRefund]]);
   input.focus();
-  setSuggestions(REASONS.map((reason) => [reason, () => { input.value = ""; send(start + reason); }]));
 }
 
-function tracker(status) {
-  const reached = STEPS.indexOf(status);
-  return el("div", { class: "tracker" }, ...STEPS.map((step, index) =>
-    el("span", { class: index <= reached ? "step done" : "step", text: step })));
+// Puts the message box back to ordinary questions.
+function endRefund() {
+  refundFor = null;
+  input.maxLength = 1000;
+  input.placeholder = "Ask about an order, policy or refund";
+  defaultSuggestions();
 }
 
-function orderCard(order) {
+// Sent straight to the refund rules, so it uses none of the AI allowance.
+async function submitRefund(explanation) {
+  const order = refundFor;
+  const path = order.refund_status === "pending" ? "/refunds/details" : "/refunds";
+  setBusy(true);
+  addMessage(explanation, "user");
+  const bubble = addMessage("", "agent");
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order_id: order.id, explanation, conversation_id: conversationId }),
+    });
+    if (response.status === 401) {
+      setBusy(false);
+      showLogin("Your session ended. Please sign in again.");
+      return;
+    }
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "");
+    bubble.textContent = data.message;
+    conversationId = data.conversation_id;
+    endRefund();
+    loadHistory();
+  } catch (error) {
+    bubble.textContent = error.message || "Please explain in a few more words and try again.";
+    bubble.classList.add("error");
+  }
+  setBusy(false);
+  chat.scrollTop = chat.scrollHeight;
+  await refreshAccount();
+}
+function refundButton(order) {
+  const button = (text, onclick) =>
+    el("button", { class: "outline small", type: "button", text, onclick });
+  if (order.final_sale) return button("Why no refund?", () => explainFinalSale(order));
+  if (order.refund_status === "pending") {
+    return button(order.staff_message ? "Reply to staff" : "Add more explanation", () => startRefund(order));
+  }
+  if (order.refund_problem) {
+    return button("Why no refund?", () => addMessage(`Order ${order.id}: ${order.refund_problem}`, "agent"));
+  }
+  return button(order.refund_status === "rejected" ? "Request again (last chance)" : "Request refund",
+    () => startRefund(order));
+}
+
+function card(order) {
   const open = openOrder === order.id;
-  const head = el("button", {
-    class: "order-head", type: "button", "aria-expanded": open,
-    onclick: () => { openOrder = open ? null : order.id; renderOrders(); },
-  },
-    el("span", { class: "order-title" },
-      el("strong", { text: order.item }),
-      el("small", { text: `#${order.id} · ${niceDate(order.ordered_on)}` })),
-    el("span", { class: "order-side" },
-      el("strong", { text: rupees(order.amount) }),
-      order.refund_status
-        ? badge(`refund ${order.refund_status}`, order.refund_status)
-        : badge(order.status, order.status)));
-
-  if (!open) return el("div", { class: "order" }, head);
-
-  return el("div", { class: "order open" }, head,
-    tracker(order.status),
-    el("p", { class: "muted", text:
-      (order.delivered_on ? `Delivered ${niceDate(order.delivered_on)}` : "Not delivered yet")
-      + (order.final_sale ? " · Final sale" : "") }),
+  return orderCard(order, open,
+    () => { openOrder = open ? null : order.id; renderOrders(); },
     el("div", { class: "actions" },
       el("button", { class: "primary small", type: "button", text: "Track",
         onclick: () => !busy && send(`Where is order ${order.id}?`) }),
-      el("button", { class: "outline small", type: "button", text: "Request refund",
-        onclick: () => !busy && startRefund(order) })));
+      refundButton(order)));
+}
+// Answered by the page itself, so it uses none of the AI allowance.
+function explainFinalSale(order) {
+  addMessage(`Order ${order.id} (${order.item}) was sold as final sale, so it cannot be returned `
+    + "or refunded, even within 30 days. Items marked \"final sale\" are listed under that filter.", "agent");
 }
 
 function renderOrders() {
-  const orders = currentCustomer().orders;
-  filters.replaceChildren(...FILTERS.map((name) => {
-    const total = orders.filter((o) => name === "all" || o.status === name).length;
+  const orders = account.orders;
+  filters.replaceChildren(...Object.entries(FILTERS).map(([name, test]) => {
+    const total = orders.filter(test).length;
     return el("button", {
       class: name === filter ? "chip active" : "chip", type: "button", text: `${name} ${total}`,
       onclick: () => { filter = name; renderOrders(); },
     });
   }));
-  const shown = orders.filter((o) => filter === "all" || o.status === filter);
-  ordersList.replaceChildren(...shown.map(orderCard));
+  const shown = orders.filter(FILTERS[filter]);
+  ordersList.replaceChildren(...shown.map(card));
   if (!shown.length) ordersList.append(el("p", { class: "muted", text: "No orders here." }));
 }
 
 function addMessage(text, kind) {
-  const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const bubble = el("div", { class: "bubble", text });
-  chat.append(el("div", { class: `message ${kind}` }, bubble, el("small", { text: time })));
-  chat.scrollTop = chat.scrollHeight;
-  return bubble;
+  return addBubble(chat, text, kind);
 }
 
-function startChat() {
-  const customer = currentCustomer();
+// The next message typed goes to staff, not to the AI.
+function replyMode(order) {
+  refundFor = order;
+  input.maxLength = 500;
+  input.placeholder = `Reply to staff about order ${order.id}`;
+  setSuggestions([["Not a reply, ask the assistant instead", endRefund]]);
+}
+
+// Shows each message from staff in the chat once.
+const announced = new Set();
+
+function announceStaffMessages() {
+  for (const order of account.orders) {
+    const key = `${order.id}: ${order.staff_message}`;
+    const replied = (order.refund_reason || "").includes("\nReply to staff: ");
+    if (order.refund_status === "pending" && order.staff_message && !replied && !announced.has(key)) {
+      announced.add(key);
+      addMessage(`Message from staff about order ${order.id} (${order.item}): "${order.staff_message}" `
+        + "Type your reply below and it will be sent to staff.", "agent");
+      replyMode(order);
+    }
+  }
+}
+
+function startChat(announce = true) {
   conversationId = null;
   openOrder = null;
   filter = "all";
   input.value = "";
-  document.getElementById("avatar").textContent = initials(customer.name);
+  document.getElementById("avatar").textContent = initials(account.name);
+  document.getElementById("name").textContent = account.name;
   chat.replaceChildren();
-  addMessage(`Hi ${customer.name.split(" ")[0]}! Pick an order on the left, or ask me anything about your orders, our policies or a refund.`, "agent");
+  addMessage(`Hi ${account.name.split(" ")[0]}! Pick an order on the left, or ask me anything about your orders, our policies or a refund.`, "agent");
   renderOrders();
-  defaultSuggestions();
+  announced.clear();
+  endRefund();
+  if (announce) announceStaffMessages();
+}
+
+// The list of saved chats. Failing to load it never stops the current chat.
+async function loadHistory() {
+  try {
+    const response = await fetch("/chats");
+    if (!response.ok) return [];
+    const chats = await response.json();
+    fillHistory(historyList, chats, conversationId);
+    return chats;
+  } catch {
+    return [];
+  }
+}
+
+async function openChat(id) {
+  startChat(false);
+  if (!id) return announceStaffMessages();
+  const response = await fetch(`/chats/${encodeURIComponent(id)}`);
+  if (!response.ok) return;
+  for (const message of await response.json()) addBubble(chat, message.body, message.role, message.at);
+  conversationId = id;
+  historyList.value = id;
+  announceStaffMessages();  // after the old messages, so it is not scrolled away
 }
 
 function setBusy(value) {
+  historyList.disabled = value;
   busy = value;
   sendButton.disabled = value;
-  customerSelect.disabled = value;
+  signOutButton.disabled = value;
   resetButton.disabled = value;
 }
 
-async function fetchCustomers() {
-  const response = await fetch("/customers");
+// Returns null when nobody is signed in.
+async function fetchAccount() {
+  const response = await fetch("/me");
+  if (response.status === 401) return null;
   if (!response.ok) throw new Error();
   return response.json();
+}
+
+// Shows the sign-in form and removes everything belonging to the last customer.
+function showLogin(message = "") {
+  account = null;
+  conversationId = null;
+  chat.replaceChildren();
+  ordersList.replaceChildren();
+  filters.replaceChildren();
+  input.value = "";
+  shop.hidden = true;
+  signOutButton.hidden = true;
+  login.hidden = false;
+  loginError.textContent = message;
+}
+
+function showShop() {
+  login.hidden = true;
+  shop.hidden = false;
+  signOutButton.hidden = false;
+  startChat();
+  // Carry on with the most recent saved chat.
+  loadHistory().then((chats) => { if (chats.length && !busy && !conversationId) openChat(chats[0].id); });
 }
 
 async function send(text) {
   if (busy) return;
   setBusy(true);
-  defaultSuggestions();
+  endRefund();
   addMessage(text, "user");
   const bubble = addMessage("", "agent");
-  bubble.append(el("span", { class: "typing", "aria-label": "Assistant is typing" },
-    el("i"), el("i"), el("i")));
+  bubble.append(typingDots());
   try {
     const response = await fetch("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        customer_id: Number(customerSelect.value),
-        message: text,
-        conversation_id: conversationId,
-      }),
+      body: JSON.stringify({ message: text, conversation_id: conversationId }),
     });
+    if (response.status === 401) {
+      setBusy(false);
+      showLogin("Your session ended. Please sign in again.");
+      return;
+    }
     const data = await response.json();
     // The server explains its own errors in "detail".
     if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "");
     conversationId = data.conversation_id;
     bubble.textContent = data.answer;
+    loadHistory();
   } catch (error) {
     bubble.textContent = error instanceof Error && error.name === "Error" && error.message
       ? error.message
@@ -156,33 +284,78 @@ async function send(text) {
   setBusy(false);
   chat.scrollTop = chat.scrollHeight;
   input.focus();
-  // A refund may have been created or decided, so refresh the order badges.
+  await refreshAccount();
+}
+
+// A refund may have been created or decided, so reload the orders.
+async function refreshAccount() {
   try {
-    customers = await fetchCustomers();
-    renderOrders();
+    const latest = await fetchAccount();
+    if (latest) {
+      account = latest;
+      renderOrders();
+      announceStaffMessages();
+    }
   } catch { /* the old list stays on screen */ }
 }
+
+// Picks up staff decisions while the page is open.
+setInterval(() => {
+  if (account && !busy && !document.hidden) refreshAccount();
+}, 20000);
 
 form.onsubmit = (event) => {
   event.preventDefault();
   const text = input.value.trim();
   if (!text || busy) return;
   input.value = "";
-  send(text);
+  if (refundFor) submitRefund(text);
+  else send(text);
 };
 
-customerSelect.onchange = startChat;
-resetButton.onclick = startChat;
+resetButton.onclick = () => { startChat(); historyList.value = ""; };
+
+historyList.onchange = () => openChat(historyList.value);
+
+login.onsubmit = async (event) => {
+  event.preventDefault();
+  loginError.textContent = "";
+  try {
+    const response = await fetch("/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: document.getElementById("username").value,
+        password: document.getElementById("password").value,
+      }),
+    });
+    if (!response.ok) {
+      const data = await response.json();
+      loginError.textContent = typeof data.detail === "string" ? data.detail : "Could not sign in.";
+      return;
+    }
+    account = await fetchAccount();
+    document.getElementById("password").value = "";
+    showShop();
+  } catch {
+    loginError.textContent = "The shop is unavailable. Please try again.";
+  }
+};
+
+signOutButton.onclick = async () => {
+  try {
+    await fetch("/logout", { method: "POST" });
+    showLogin();
+  } catch { /* still signed in, so the page stays as it is */ }
+};
 
 async function load() {
   try {
-    customers = await fetchCustomers();
-    for (const customer of customers) {
-      customerSelect.add(new Option(customer.name, customer.id));
-    }
-    startChat();
+    account = await fetchAccount();
+    if (account) showShop();
+    else showLogin();
   } catch {
-    addMessage("The shop is unavailable. Please refresh the page.", "agent");
+    showLogin("The shop is unavailable. Please refresh the page.");
   }
 }
 

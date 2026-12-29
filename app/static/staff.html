@@ -34,7 +34,37 @@
         <button type="button" role="tab" data-tab="customers">Customers</button>
         <button type="button" role="tab" data-tab="policies">Policies</button>
         <button type="button" role="tab" data-tab="activity">Activity</button>
+        <button type="button" role="tab" data-tab="assistant">Assistant</button>
       </div>
+
+      <section id="assistant" class="tab-page layout assist" hidden>
+        <aside class="panel sidebar">
+          <div class="profile">
+            <span id="a-avatar" class="avatar"></span>
+            <label>Customer
+              <select id="a-customer"></select>
+              <small id="a-email"></small>
+            </label>
+          </div>
+          <input id="a-search" placeholder="Search name, item or order number">
+          <div id="a-filters" class="chips" role="group" aria-label="Filter orders"></div>
+          <div id="a-orders" class="orders"></div>
+        </aside>
+        <div class="panel conversation">
+          <div class="conversation-head">
+            <span class="avatar bot">AI</span>
+            <div><strong>Staff assistant</strong><small>Look-up only. Decide refunds in the Refunds tab.</small></div>
+            <select id="a-history" class="history" aria-label="Saved chats"></select>
+            <button id="a-reset" class="ghost" type="button">New chat</button>
+          </div>
+          <div id="a-chat" class="chat-log" aria-live="polite"></div>
+          <div id="a-suggestions" class="chips suggestions"></div>
+          <form id="a-form" class="composer">
+            <input id="a-message" maxlength="1000" placeholder="Ask about this customer's orders" autocomplete="off" required>
+            <button id="a-send" class="primary">Send</button>
+          </form>
+        </div>
+      </section>
 
       <section id="refunds" class="tab-page">
         <div id="pending" class="cards"></div>
@@ -70,6 +100,7 @@
   <div id="toast" role="status"></div>
 
   <script src="/static/common.js"></script>
+  <script src="/static/assistant.js"></script>
   <script src="/static/staff.js"></script>
 </body>
 </html>
