@@ -107,28 +107,45 @@ function decisionButton(label, id, action) {
   return button;
 }
 
-function showFinalSale() {
-  filter = "Final sale";
-  search.value = "";
+function showOrders(name, text = "") {
+  filter = name;
+  search.value = text;
   renderOrders();
   openTab("orders");
+}
+
+// Numbers count up once, when the dashboard is first opened.
+function countUp(node, target) {
+  const started = performance.now();
+  const step = (now) => {
+    const done = Math.min((now - started) / 600, 1);
+    node.textContent = Math.round(target * done);
+    if (done < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 function renderStats() {
   const count = (status) => data.orders.filter((o) => o.refund_status === status).length;
   const cards = [
-    ["Refunds waiting", data.pending.length, "pending"], ["Approved", count("approved"), "approved"],
-    ["Rejected", count("rejected"), "rejected"], ["Orders", data.orders.length, "shipped"],
-    ["On the way", data.orders.filter((o) => o.status !== "delivered").length, "shipped"],
-    ["Customers", new Set(data.orders.map((o) => o.email)).size, "agent-stat"],
-    ["Final sale", data.orders.filter((o) => o.final_sale).length, "final-sale", showFinalSale],
+    ["Refunds waiting", data.pending.length, "pending", () => openTab("refunds")],
+    ["Approved", count("approved"), "approved", () => showOrders("All", "approved")],
+    ["Rejected", count("rejected"), "rejected", () => showOrders("All", "rejected")],
+    ["Orders", data.orders.length, "shipped", () => showOrders("All")],
+    ["On the way", data.orders.filter((o) => o.status !== "delivered").length, "shipped",
+      () => showOrders("On the way")],
+    ["Customers", new Set(data.orders.map((o) => o.email)).size, "agent-stat",
+      () => openTab("customers")],
+    ["Final sale", data.orders.filter((o) => o.final_sale).length, "final-sale",
+      () => showOrders("Final sale")],
   ];
-  // A card with an action is a button; the others are plain boxes.
-  byId("stats").replaceChildren(...cards.map(([label, value, kind, action]) =>
-    el(action ? "button" : "div",
-      action ? { class: `stat ${kind}`, type: "button", title: "Show these orders", onclick: action }
-        : { class: `stat ${kind}` },
-      el("strong", { text: value }), el("span", { text: label }))));
+  const first = !byId("stats").children.length;
+  byId("stats").replaceChildren(...cards.map(([label, value, kind, action]) => {
+    const number = el("strong", { text: value });
+    if (first) countUp(number, value);
+    return el("button", { class: `stat ${kind}`, type: "button", title: `Show: ${label}`, onclick: action },
+      number, el("span", { text: label }));
+  }));
 }
 
 function renderPending() {

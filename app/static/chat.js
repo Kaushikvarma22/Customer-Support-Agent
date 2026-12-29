@@ -181,11 +181,30 @@ function startChat(announce = true) {
   document.getElementById("avatar").textContent = initials(account.name);
   document.getElementById("name").textContent = account.name;
   chat.replaceChildren();
-  addMessage(`Hi ${account.name.split(" ")[0]}! Pick an order on the left, or ask me anything about your orders, our policies or a refund.`, "agent");
+  const card = (name, tone, text, action) => [name, tone, text, () => !busy && action()];
+  welcome(chat, `Hi ${account.name.split(" ")[0]}, how can we help?`,
+    "Pick a card, choose an order on the left, or just type your question.", [
+      card("truck", "blue", "Where is my latest order?", () => send("Where is my latest order?")),
+      card("box", "green", "What have I ordered?", () => send("What have I ordered?")),
+      card("book", "amber", "What is your return policy?", () => send("What is your return policy?")),
+      card("refund", "pink", "I want a refund", showRefundable),
+    ]);
   renderOrders();
   announced.clear();
   endRefund();
   if (announce) announceStaffMessages();
+}
+
+// Opens an order that can be refunded, so the customer sees where the button is.
+function showRefundable() {
+  const order = account.orders.find((o) => !o.refund_problem && !o.final_sale);
+  if (!order) return addMessage("None of your orders can be refunded right now.", "agent");
+  filter = "delivered";
+  openOrder = order.id;
+  renderOrders();
+  ordersList.querySelector(".order.open")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  addMessage(`I opened order ${order.id} (${order.item}) on the left. Click "Request refund" there, `
+    + "or choose another delivered order.", "agent");
 }
 
 // The list of saved chats. Failing to load it never stops the current chat.
@@ -273,7 +292,7 @@ async function send(text) {
     // The server explains its own errors in "detail".
     if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "");
     conversationId = data.conversation_id;
-    bubble.textContent = data.answer;
+    setText(bubble, data.answer);
     loadHistory();
   } catch (error) {
     bubble.textContent = error instanceof Error && error.name === "Error" && error.message

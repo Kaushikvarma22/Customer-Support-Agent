@@ -75,12 +75,16 @@ const assistantTab = (() => {
     find("a-email").textContent = everyone() ? shopTotals() : email;
     input.placeholder = everyone() ? "Ask about any customer or order"
       : "Ask about this customer's orders";
-    addBubble(chat, everyone()
-      ? "Ask me about any customer, order or refund, or the shop as a whole."
-      : `Ask me about ${customer}'s orders, delivery status or our policies.`, "agent");
-    suggest(everyone()
-      ? ["Give me an overview of the shop.", "Which refunds are waiting?", "What happened recently?"]
-      : ["What orders do they have?", "Which orders are still on the way?", "What is the return policy?"]);
+    const card = (name, tone, text) => [name, tone, text, () => send(text)];
+    welcome(chat, everyone() ? "What shall we look up?" : `About ${customer}`,
+      "Look-up only: refunds are decided in the Refunds tab.", everyone()
+        ? [card("chart", "blue", "Give me an overview of the shop."),
+          card("refund", "pink", "Which refunds are waiting?"),
+          card("clock", "amber", "What happened recently?")]
+        : [card("box", "green", "What orders do they have?"),
+          card("truck", "blue", "Which orders are still on the way?"),
+          card("book", "amber", "What is the return policy?")]);
+    find("a-suggestions").replaceChildren();
     renderOrders();
   }
 
@@ -122,10 +126,6 @@ const assistantTab = (() => {
     return `${customers} customers · ${orders.length} orders · ${requests} refund requests`;
   }
 
-  function suggest(texts) {
-    find("a-suggestions").replaceChildren(...texts.map((text) =>
-      el("button", { class: "chip", type: "button", text, onclick: () => send(text) })));
-  }
   async function send(text) {
     if (busy) return;
     setBusy(true);
@@ -158,7 +158,7 @@ const assistantTab = (() => {
       answer = "Sorry, something went wrong. Please try again.";
     }
     if (mySession !== session) return;
-    bubble.textContent = answer;
+    setText(bubble, answer);
     if (failed) bubble.classList.add("error");
     chat.scrollTop = chat.scrollHeight;
     setBusy(false);
