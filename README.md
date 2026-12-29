@@ -100,7 +100,10 @@ Open http://localhost:8001 for the chat and http://localhost:8001/staff for the 
 | Who | Live page | Sign in with |
 |---|---|---|
 | Customer | https://customer-support-agent-t0a1.onrender.com | A full name from the list below, password `Customer@22` |
-| Staff | https://customer-support-agent-t0a1.onrender.com/staff | A private password, available on request |
+| Staff | https://customer-support-agent-t0a1.onrender.com/staff | Password `kaushik` |
+
+The staff login is shared on purpose, so reviewers can try approving refunds. All data is made up.
+Other visitors can see what you type, so don't enter anything personal.
 
 **Customer names:** Asha Rao · Vikram Shah · Meera Iyer · Rahul Nair · Fatima Khan · Daniel Joseph ·
 Priya Menon · Arjun Reddy · Sneha Kulkarni · Imran Sheikh · Lakshmi Pillai · George Mathew
