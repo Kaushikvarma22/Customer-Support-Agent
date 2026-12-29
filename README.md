@@ -6,6 +6,10 @@ member approves or rejects every request.
 
 **Python · LangGraph · LangChain · FastAPI · PostgreSQL (Neon) · Groq · Docker**
 
+**Live demo: https://customer-support-agent-t0a1.onrender.com**: sign in as `Asha Rao` with password
+`Customer@22` ([more names](#demo-logins)). The free server sleeps when unused, so the first visit can
+take about a minute. The data is made up and shared by all visitors.
+
 ![Customer chat with the order list](docs/chat.png)
 
 ## Highlights
@@ -108,8 +112,8 @@ ADMIN_TOKEN=kaushik
 **Customer names:** Asha Rao · Vikram Shah · Meera Iyer · Rahul Nair · Fatima Khan · Daniel Joseph ·
 Priya Menon · Arjun Reddy · Sneha Kulkarni · Imran Sheikh · Lakshmi Pillai · George Mathew
 
-These passwords are for trying the demo on your own computer with made-up data. Use different,
-private ones for anything online.
+The customer password also works on the live demo. The staff password above is only for running it
+on your own computer; the live dashboard uses a private one.
 
 ## Settings
 
