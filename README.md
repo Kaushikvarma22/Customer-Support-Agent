@@ -14,23 +14,27 @@ take about a minute. The data is made up and shared by all visitors.
 
 ### Customer side
 
-**A welcome screen with one-click questions, beside the customer's own orders**
+**A help center with the customer's orders and a guided assistant**
 
-![Customer welcome screen with suggestion cards and order list](docs/customer-welcome.png)
+![Customer help center with order cards and a guided assistant](docs/customer-welcome.png)
 
 **Asking for a refund in the chat, and a follow-up question from staff**
 
 ![Refund request and a message from staff in the customer chat](docs/customer-refund.png)
 
-**Colour themes and dark mode, with order tracking**
+**Dark mode, order tracking and a guided refund**
 
-![Dark theme with an opened order and its delivery tracker](docs/customer-dark.png)
+![Dark theme with an opened order and a list of refundable orders in the chat](docs/customer-dark.png)
 
 ### Staff side
 
-**Refund queue: ask the customer once, add a note, approve or reject**
+**Overview with clickable totals and charts**
 
-![Staff refund queue with summary cards](docs/staff-refunds.png)
+![Staff overview with totals and charts](docs/staff-overview.png)
+
+**Refund inbox: ask the customer once, add a note, approve or reject**
+
+![Staff refund inbox with one request open](docs/staff-refunds.png)
 
 **Every order with search, filters and the reason a refund is or isn't allowed**
 
@@ -58,7 +62,7 @@ Screenshots use made-up data.
 - **Honest refund replies:** the result of a refund request is written by code, not by the model
 - **Action log:** order lookups, refund requests, refusals and staff decisions are recorded
 - **Limits:** caps on chat messages and on wrong staff passwords
-- **Friendly pages:** suggestion cards, colour themes, dark mode and clickable summary cards
+- **Friendly pages:** guided help in the chat, a refund inbox, clickable charts, CSV export and dark mode
 - **Tested:** 88 automated tests, including attacks that assume the model is fully manipulated
 
 ## Architecture

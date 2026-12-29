@@ -1,29 +1,38 @@
-// The staff "Assistant" tab: one customer's orders beside a look-up chat.
-// Uses `password` from staff.js, which is loaded after this file.
+// The staff "Assistant" page: orders beside a look-up chat.
+// Uses `password` and `showDetail` from staff.js, which is loaded after this file.
 const assistantTab = (() => {
-  const find = (id) => document.getElementById(id);
-  const picker = find("a-customer");
-  const chat = find("a-chat");
-  const form = find("a-form");
-  const input = find("a-message");
-  const sendButton = find("a-send");
-  const search = find("a-search");
-  const historyList = find("a-history");
+  const picker = byId("a-customer");
+  const chat = byId("a-chat");
+  const input = byId("a-message");
+  const search = byId("a-search");
   const STATUS_FILTERS = {
-    all: () => true,
-    delivered: (o) => o.status === "delivered",
-    shipped: (o) => o.status === "shipped",
-    processing: (o) => o.status === "processing",
-    refunds: (o) => o.refund_status,
-    "final sale": (o) => o.final_sale,
+    All: () => true,
+    Delivered: (o) => o.status === "delivered",
+    Shipped: (o) => o.status === "shipped",
+    Processing: (o) => o.status === "processing",
+    Refunds: (o) => o.refund_status,
+    "Final sale": (o) => o.final_sale,
   };
+  const SHOP_ASKS = [
+    ["home", "Shop overview", "Totals for every customer", "Give me an overview of the shop."],
+    ["inbox", "Waiting refunds", "Requests that need a decision", "Which refunds are waiting?"],
+    ["box", "Orders still processing", "Orders that have not shipped", "Which orders are still processing?"],
+    ["pulse", "Recent activity", "The latest entries in the log", "What happened recently?"],
+  ];
+  const ONE_ASKS = [
+    ["list", "All their orders", "Everything this customer bought", "What orders do they have?"],
+    ["truck", "Still on the way", "Orders not delivered yet", "Which orders are still on the way?"],
+    ["refund", "Refund status", "Any refund requests they made", "Do they have any refund requests?"],
+    ["book", "Return policy", "Check the shop's rules", "What is the return policy?"],
+  ];
 
   let orders = [];
   let conversationId = null;
   let openOrder = null;
-  let filter = "all";
+  let filter = "All";
   let session = 0;  // changes when the customer changes, so late replies are dropped
   let busy = false;
+  const saved = historyMenu(byId("a-history"), (id) => openChat(id));
 
   const everyone = () => picker.value === "0";
   const chosen = () => orders.filter((o) => everyone() || o.customer_id === Number(picker.value))
@@ -31,60 +40,64 @@ const assistantTab = (() => {
 
   function renderOrders() {
     const mine = chosen();
-    find("a-filters").replaceChildren(...Object.entries(STATUS_FILTERS).map(([name, test]) =>
-      el("button", { class: name === filter ? "chip active" : "chip", type: "button",
-        text: `${name} ${mine.filter(test).length}`,
-        onclick: () => { filter = name; renderOrders(); } })));
+    byId("a-filters").replaceChildren(...Object.entries(STATUS_FILTERS).map(([name, test]) =>
+      chip(name, name === filter, () => { filter = name; renderOrders(); }, mine.filter(test).length)));
     const wanted = search.value.trim().toLowerCase();
     const shown = mine.filter(STATUS_FILTERS[filter]).filter((o) =>
       !wanted || `${o.customer} ${o.email} ${o.item} ${o.id}`.toLowerCase().includes(wanted));
-    find("a-orders").replaceChildren(...shown.map((order) => {
+    byId("a-orders").replaceChildren(...shown.map((order) => {
       const open = openOrder === order.id;
-      return orderCard(everyone() ? { ...order, who: order.customer } : order, open,
-        () => { openOrder = open ? null : order.id; renderOrders(); },
-        el("p", { class: "muted", text: `Refund check: ${order.refund_check}` }),
-
-        el("div", { class: "actions" },
-          el("button", { class: "primary small", type: "button", text: "Ask about it",
-            onclick: () => send(`Give me the status and details of order ${order.id}.`) }),
-          el("button", { class: "outline small", type: "button", text: "Full details",
-            onclick: () => showDetail(order) })));
+      return el("div", { class: open ? "row-card open" : "row-card" },
+        el("button", { class: "order-head", type: "button", "aria-expanded": open,
+          onclick: () => { openOrder = open ? null : order.id; renderOrders(); } },
+          productIcon(order.item),
+          el("span", { class: "grow" }, el("strong", { class: "item", text: order.item }),
+            el("small", { text: `#${order.id} · ${everyone() ? order.customer : rupees(order.amount)}` })),
+          order.refund_status ? badge(order.refund_status, order.refund_status) : badge(order.status, order.status)),
+        open ? el("div", { class: "order-more" }, ...orderDetails(order),
+          el("p", { class: "small-text" }, el("strong", { text: "Refund check: " }), order.refund_check),
+          el("div", { class: "actions" },
+            el("button", { class: "btn small primary", type: "button", text: "Ask about it",
+              onclick: () => send(`Give me the status and details of order ${order.id}.`) }),
+            el("button", { class: "btn small outline", type: "button", text: "Full details",
+              onclick: () => showDetail(order) }))) : null);
     }));
-    if (!shown.length) find("a-orders").append(el("p", { class: "muted", text: "No orders here." }));
+    if (!shown.length) byId("a-orders").append(emptyState("search", "No orders here"));
   }
 
   function setBusy(value) {
     busy = value;
-    sendButton.disabled = value;
+    byId("a-send").disabled = value;
+  }
+
+  function shopTotals() {
+    const customers = new Set(orders.map((o) => o.customer_id)).size;
+    const requests = orders.filter((o) => o.refund_status).length;
+    return `${customers} customers · ${orders.length} orders · ${requests} refund requests`;
   }
 
   function startChat() {
     session += 1;
     conversationId = null;
     openOrder = null;
-    filter = "all";
+    filter = "All";
     input.value = "";
     search.value = "";
     setBusy(false);
-    historyList.value = "";
+    saved.select(null);
     chat.replaceChildren();
     const mine = chosen();
     if (!mine.length) return;
     const { customer, email } = mine[0];
-    find("a-avatar").textContent = everyone() ? "All" : initials(customer);
-    find("a-email").textContent = everyone() ? shopTotals() : email;
-    input.placeholder = everyone() ? "Ask about any customer or order"
-      : "Ask about this customer's orders";
-    const card = (name, tone, text) => [name, tone, text, () => send(text)];
-    welcome(chat, everyone() ? "What shall we look up?" : `About ${customer}`,
-      "Look-up only: refunds are decided in the Refunds tab.", everyone()
-        ? [card("chart", "blue", "Give me an overview of the shop."),
-          card("refund", "pink", "Which refunds are waiting?"),
-          card("clock", "amber", "What happened recently?")]
-        : [card("box", "green", "What orders do they have?"),
-          card("truck", "blue", "Which orders are still on the way?"),
-          card("book", "amber", "What is the return policy?")]);
-    find("a-suggestions").replaceChildren();
+    const asks = everyone() ? SHOP_ASKS : ONE_ASKS;
+    byId("a-email").textContent = everyone() ? shopTotals() : email;
+    byId("a-title").textContent = everyone() ? "Asking about all customers" : `Asking about ${customer}`;
+    input.placeholder = everyone() ? "Ask about any customer or order" : "Ask about this customer's orders";
+    guide(chat, everyone() ? "What would you like to look up?" : `What do you need about ${customer}?`,
+      "This assistant can read shop data but cannot change it.",
+      asks.map(([glyph, label, hint, text]) => [glyph, label, hint, () => send(text)]));
+    byId("a-suggestions").replaceChildren(...asks.map(([, label, , text]) =>
+      el("button", { class: "quick-btn", type: "button", text: label, onclick: () => send(text) })));
     renderOrders();
   }
 
@@ -97,33 +110,27 @@ const assistantTab = (() => {
     const mySession = session;
     const chats = await getChats(`/admin/chats?customer_id=${Number(picker.value)}`).catch(() => []);
     if (mySession !== session) return [];
-    fillHistory(historyList, chats, conversationId);
+    saved.fill(chats, conversationId);
     return chats;
   }
 
   async function openChat(id) {
     startChat();
     const mySession = session;
-    if (!id) return;
-    const saved = await getChats(
-      `/admin/chats/${encodeURIComponent(id)}?customer_id=${Number(picker.value)}`);
+    const messages = await getChats(
+      `/admin/chats/${encodeURIComponent(id)}?customer_id=${Number(picker.value)}`).catch(() => []);
     if (mySession !== session) return;
-    for (const message of saved) addBubble(chat, message.body, message.role, message.at);
+    for (const message of messages) addBubble(chat, message.body, message.role, message.at);
     conversationId = id;
-    loadHistory();
+    saved.select(id);
   }
 
   // Shows the latest saved chat for the chosen customer, if there is one.
   async function resume() {
     startChat();
+    saved.fill([], null);
     const chats = await loadHistory();
-    if (chats.length) openChat(chats[0].id);
-  }
-
-  function shopTotals() {
-    const customers = new Set(orders.map((o) => o.customer_id)).size;
-    const requests = orders.filter((o) => o.refund_status).length;
-    return `${customers} customers · ${orders.length} orders · ${requests} refund requests`;
+    if (chats.length && !busy && !conversationId) openChat(chats[0].id);
   }
 
   async function send(text) {
@@ -139,8 +146,7 @@ const assistantTab = (() => {
       const response = await fetch("/admin/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Admin-Token": password },
-        body: JSON.stringify({ customer_id: Number(picker.value), message: text,
-          conversation_id: conversationId }),
+        body: JSON.stringify({ customer_id: Number(picker.value), message: text, conversation_id: conversationId }),
       });
       const data = await response.json();
       failed = !response.ok;
@@ -164,7 +170,7 @@ const assistantTab = (() => {
     setBusy(false);
   }
 
-  form.onsubmit = (event) => {
+  byId("a-form").onsubmit = (event) => {
     event.preventDefault();
     const text = input.value.trim();
     if (!text || busy) return;
@@ -172,8 +178,7 @@ const assistantTab = (() => {
     send(text);
   };
   picker.onchange = resume;
-  historyList.onchange = () => openChat(historyList.value);
-  find("a-reset").onclick = startChat;
+  byId("a-reset").onclick = startChat;
   search.oninput = renderOrders;
 
   return {
@@ -182,28 +187,31 @@ const assistantTab = (() => {
       orders = latest;
       const names = new Map(orders.map((o) => [o.customer_id, o.customer]));
       const before = picker.value;
-      picker.replaceChildren(...[...names].sort((a, b) => a[0] - b[0])
-        .map(([id, name]) => new Option(name, id)));
-      picker.prepend(new Option("All customers", "0"));
+      picker.replaceChildren(new Option("All customers", "0"),
+        ...[...names].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => new Option(name, id)));
       if (before === "0" || names.has(Number(before))) {
         picker.value = before;
         renderOrders();
-        if (everyone()) find("a-email").textContent = shopTotals();
+        if (everyone()) byId("a-email").textContent = shopTotals();
       } else {
         picker.value = "0";
         resume();
       }
+    },
+    focus(customerId) {
+      if (picker.value === String(customerId)) return;
+      picker.value = String(customerId);
+      resume();
     },
     reset() {
       session += 1;
       orders = [];
       conversationId = null;
       setBusy(false);
+      saved.fill([], null);
       input.value = "";
       search.value = "";
-      for (const id of ["a-customer", "a-chat", "a-orders", "a-filters", "a-email", "a-avatar", "a-history"]) {
-        find(id).replaceChildren();
-      }
+      for (const id of ["a-customer", "a-chat", "a-orders", "a-filters", "a-email", "a-suggestions"]) byId(id).replaceChildren();
     },
   };
 })();

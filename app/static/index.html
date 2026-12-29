@@ -3,56 +3,105 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ShopEase Support</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+  <title>ShopEase Help Center</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><span class="logo">S</span><div><strong>ShopEase</strong><small>Customer support</small></div></div>
-    <nav>
-      <button id="theme" class="ghost" type="button">Light / Dark</button>
-      <button id="signout" class="ghost" type="button" hidden>Sign out</button>
-      <a class="ghost" href="/staff">Staff dashboard</a>
-    </nav>
-  </header>
-
-  <form id="login" class="panel login" hidden>
-    <h2>Customer sign in</h2>
-    <p class="muted">Sign in to see your orders and get help.</p>
-    <input id="username" placeholder="Your name, e.g. Asha Rao" autocomplete="username" required>
-    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
-    <button class="primary">Sign in</button>
-    <p id="login-error" class="error-text" aria-live="polite"></p>
-  </form>
-
-  <main id="shop" class="layout" hidden>
-    <aside class="panel sidebar">
-      <div class="profile">
-        <span id="avatar" class="avatar"></span>
-        <div><small>Signed in as</small><strong id="name"></strong></div>
+  <section id="welcome" class="signin" hidden>
+    <div class="signin-art">
+      <div class="brand"><span class="logo"><i data-icon="bag"></i></span><strong>ShopEase</strong></div>
+      <div>
+        <h1>Help with your orders, in one place.</h1>
+        <p>Track a delivery, check our policies or ask for a refund. A real staff member reviews every refund.</p>
+        <div class="demo-parcel" aria-hidden="true">
+          <div class="demo-row"><span class="product sky"><i data-icon="headset"></i></span>
+            <div class="grow"><strong>Your parcel</strong><small>On its way to you</small></div>
+            <span class="badge b-shipped">Shipped</span></div>
+          <div class="route"><span class="route-fill"></span><span class="route-truck"><i data-icon="truck"></i></span></div>
+          <div class="route-labels"><span>Ordered</span><span>Shipped</span><span>Delivered</span></div>
+        </div>
       </div>
-      <div id="filters" class="chips" role="group" aria-label="Filter orders"></div>
-      <div id="orders" class="orders"></div>
-      <small>Note: final sale items cannot be refunded.</small>
-    </aside>
-
-    <section class="panel conversation">
-      <div class="conversation-head">
-        <span class="avatar bot">AI</span>
-        <div><strong>Support assistant</strong><small><i class="dot"></i> Online. Refunds are approved by staff.</small></div>
-        <select id="history" class="history" aria-label="Saved chats"></select>
-        <button id="reset" class="ghost" type="button">New chat</button>
-      </div>
-      <div id="chat" aria-live="polite"></div>
-      <div id="suggestions" class="chips"></div>
-      <form id="form">
-        <input id="message" maxlength="1000" placeholder="Ask about an order, policy or refund" autocomplete="off" required>
-        <button id="send" class="primary">Send</button>
+      <ul class="perks">
+        <li><i data-icon="truck"></i> Live order tracking</li>
+        <li><i data-icon="chat"></i> Instant answers</li>
+        <li><i data-icon="shield"></i> Staff-approved refunds</li>
+      </ul>
+    </div>
+    <div class="signin-side">
+      <button class="icon-btn corner" type="button" data-theme-toggle aria-label="Switch light or dark"></button>
+      <form id="login" class="signin-form">
+        <h2>Welcome back</h2>
+        <p class="muted">Sign in to see your orders and get help.</p>
+        <label for="username">Full name</label>
+        <input id="username" placeholder="e.g. Asha Rao" autocomplete="username" required>
+        <label for="password">Password</label>
+        <div class="field">
+          <input id="password" type="password" placeholder="Your password" autocomplete="current-password" required>
+          <button class="icon-btn" type="button" data-reveal="password" aria-label="Show password"><i data-icon="eye"></i></button>
+        </div>
+        <p id="login-error" class="error-text" aria-live="polite"></p>
+        <button id="login-btn" class="btn primary wide">Sign in</button>
+        <p class="muted center">Work at ShopEase? <a href="/staff">Go to the staff dashboard</a></p>
       </form>
-    </section>
-  </main>
+    </div>
+  </section>
 
+  <div id="shop" class="shop" data-view="orders" hidden>
+    <header class="topbar">
+      <div class="brand"><span class="logo"><i data-icon="bag"></i></span><strong>ShopEase</strong><span class="brand-tag">Help Center</span></div>
+      <div class="top-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch light or dark" title="Light or dark"></button>
+        <a class="btn ghost hide-sm" href="/staff">Staff dashboard</a>
+        <div class="who"><span id="avatar"></span><strong id="name" class="hide-sm"></strong></div>
+        <button id="signout" class="icon-btn" type="button" aria-label="Sign out" title="Sign out"><i data-icon="out"></i></button>
+      </div>
+    </header>
+
+    <div class="view-switch" role="tablist">
+      <button type="button" data-go="orders"><i data-icon="box"></i> My orders</button>
+      <button type="button" data-go="chat"><i data-icon="chat"></i> Get help <span id="chat-dot" class="ping" hidden></span></button>
+    </div>
+
+    <main class="shop-body">
+      <section class="orders-pane">
+        <div class="hero">
+          <div><h1 id="hello"></h1><p id="hero-text"></p></div>
+          <button id="hero-refund" class="btn light" type="button"><i data-icon="refund"></i> Start a refund</button>
+        </div>
+        <div id="alert"></div>
+        <div id="summary" class="summary"></div>
+
+        <div class="toolbar">
+          <div id="filters" class="chips" role="group" aria-label="Filter orders"></div>
+          <div class="search"><i data-icon="search"></i><input id="find" type="search" placeholder="Search your orders" aria-label="Search your orders"></div>
+        </div>
+        <div id="orders" class="order-grid"></div>
+        <p class="footnote"><i data-icon="info"></i> Note: final sale items cannot be refunded.</p>
+      </section>
+
+      <aside class="chat-pane" aria-label="Support chat">
+        <div class="chat-head">
+          <span class="bot"><i data-icon="headset"></i><i class="online"></i></span>
+          <div class="grow"><strong>ShopEase Assistant</strong><small>Online · Refunds are approved by staff</small></div>
+          <div class="menu-wrap"><button id="history" class="icon-btn" type="button" title="Saved chats" aria-label="Saved chats" aria-expanded="false"><i data-icon="history"></i><span class="count"></span></button></div>
+          <button id="reset" class="icon-btn" type="button" title="New chat" aria-label="New chat"><i data-icon="plus"></i></button>
+        </div>
+        <div id="chat" class="chat-log" aria-live="polite"></div>
+        <div class="chat-foot">
+          <div id="mode" class="mode" hidden></div>
+          <div id="suggestions" class="quick"></div>
+          <form id="form" class="composer">
+            <input id="message" maxlength="1000" placeholder="Type your question…" aria-label="Message" autocomplete="off" required>
+            <button id="send" class="send" aria-label="Send" title="Send"><i data-icon="send"></i></button>
+          </form>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toasts"></div>
   <script src="/static/common.js"></script>
   <script src="/static/chat.js"></script>
 </body>

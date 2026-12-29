@@ -4,101 +4,154 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ShopEase Staff</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><span class="logo">S</span><div><strong>ShopEase</strong><small>Staff dashboard</small></div></div>
-    <nav>
-      <button id="theme" class="ghost" type="button">Light / Dark</button>
-      <button id="lock" class="ghost" type="button" hidden>Sign out</button>
-      <a class="ghost" href="/">Customer chat</a>
-    </nav>
-  </header>
-
-  <main class="dashboard">
-    <form id="login" class="panel login">
-      <h2>Staff sign in</h2>
-      <p class="muted">Enter the staff password to review refunds.</p>
-      <input id="password" type="password" placeholder="Staff password" autocomplete="off" required>
-      <button class="primary">Sign in</button>
-      <p id="login-error" class="error-text" aria-live="polite"></p>
-    </form>
-
-    <div id="content" hidden>
-      <div id="stats" class="stats"></div>
-
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-tab="refunds" class="active">Refunds</button>
-        <button type="button" role="tab" data-tab="orders">Orders</button>
-        <button type="button" role="tab" data-tab="customers">Customers</button>
-        <button type="button" role="tab" data-tab="policies">Policies</button>
-        <button type="button" role="tab" data-tab="activity">Activity</button>
-        <button type="button" role="tab" data-tab="assistant">Assistant</button>
+  <section id="welcome" class="signin staff-signin">
+    <div class="signin-art">
+      <div class="brand"><span class="logo"><i data-icon="bag"></i></span><strong>ShopEase</strong><span class="brand-tag">Staff</span></div>
+      <div>
+        <h1>The assistant listens. You decide.</h1>
+        <p>Every refund request is checked against the shop's rules, then waits here for a person to approve or reject it.</p>
+        <ol class="flow" aria-hidden="true">
+          <li><i data-icon="chat"></i> Customer asks</li>
+          <li><i data-icon="shield"></i> Rules checked</li>
+          <li><i data-icon="user"></i> Staff decide</li>
+        </ol>
       </div>
+      <ul class="perks">
+        <li><i data-icon="inbox"></i> One refund inbox</li>
+        <li><i data-icon="spark"></i> Look-up assistant</li>
+        <li><i data-icon="pulse"></i> Full activity log</li>
+      </ul>
+    </div>
+    <div class="signin-side">
+      <button class="icon-btn corner" type="button" data-theme-toggle aria-label="Switch light or dark"></button>
+      <form id="login" class="signin-form">
+        <h2>Staff sign in</h2>
+        <p class="muted">Enter the staff password to review refunds.</p>
+        <label for="password">Staff password</label>
+        <div class="field">
+          <input id="password" type="password" placeholder="Your password" autocomplete="off" required>
+          <button class="icon-btn" type="button" data-reveal="password" aria-label="Show password"><i data-icon="eye"></i></button>
+        </div>
+        <p id="login-error" class="error-text" aria-live="polite"></p>
+        <button id="login-btn" class="btn primary wide">Sign in</button>
+        <p class="muted center"><a href="/">Back to the customer help center</a></p>
+      </form>
+    </div>
+  </section>
 
-      <section id="assistant" class="tab-page layout assist" hidden>
-        <aside class="panel sidebar">
-          <div class="profile">
-            <span id="a-avatar" class="avatar"></span>
-            <label>Customer
-              <select id="a-customer"></select>
-              <small id="a-email"></small>
-            </label>
-          </div>
-          <input id="a-search" placeholder="Search name, item or order number">
-          <div id="a-filters" class="chips" role="group" aria-label="Filter orders"></div>
-          <div id="a-orders" class="orders"></div>
-        </aside>
-        <div class="panel conversation">
-          <div class="conversation-head">
-            <span class="avatar bot">AI</span>
-            <div><strong>Staff assistant</strong><small>Look-up only. Decide refunds in the Refunds tab.</small></div>
-            <select id="a-history" class="history" aria-label="Saved chats"></select>
-            <button id="a-reset" class="ghost" type="button">New chat</button>
-          </div>
-          <div id="a-chat" class="chat-log" aria-live="polite"></div>
-          <div id="a-suggestions" class="chips suggestions"></div>
-          <form id="a-form" class="composer">
-            <input id="a-message" maxlength="1000" placeholder="Ask about this customer's orders" autocomplete="off" required>
-            <button id="a-send" class="primary">Send</button>
-          </form>
+  <div id="content" class="console" hidden>
+    <nav class="rail" aria-label="Dashboard sections">
+      <div class="brand"><span class="logo"><i data-icon="bag"></i></span><div><strong>ShopEase</strong><small>Staff console</small></div></div>
+      <div class="rail-links">
+        <button type="button" data-tab="overview"><i data-icon="home"></i><span>Overview</span></button>
+        <button type="button" data-tab="refunds"><i data-icon="inbox"></i><span>Refunds</span><b id="nav-count" class="nav-count"></b></button>
+        <button type="button" data-tab="orders"><i data-icon="box"></i><span>Orders</span></button>
+        <button type="button" data-tab="customers"><i data-icon="users"></i><span>Customers</span></button>
+        <button type="button" data-tab="assistant"><i data-icon="spark"></i><span>Assistant</span></button>
+        <button type="button" data-tab="activity"><i data-icon="pulse"></i><span>Activity</span></button>
+        <button type="button" data-tab="policies"><i data-icon="book"></i><span>Policies</span></button>
+      </div>
+      <div class="rail-foot">
+        <a href="/"><i data-icon="chat"></i><span>Customer view</span></a>
+        <button id="lock" type="button"><i data-icon="out"></i><span>Sign out</span></button>
+      </div>
+    </nav>
+
+    <main class="work">
+      <header class="work-head">
+        <div class="grow"><h1 id="page-title"></h1><p id="page-sub" class="muted"></p></div>
+        <form id="jump" class="search hide-sm"><i data-icon="search"></i>
+          <input id="jump-text" type="search" placeholder="Find any order  ( / )" aria-label="Find any order"></form>
+        <button id="reload" class="icon-btn" type="button" title="Refresh" aria-label="Refresh"><i data-icon="refresh"></i></button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch light or dark" title="Light or dark"></button>
+      </header>
+
+      <section id="overview" class="page">
+        <div id="stats" class="kpis"></div>
+        <div class="grid-2">
+          <div class="panel"><h2>Orders by status</h2><div id="status-chart"></div></div>
+          <div class="panel"><h2>Refund outcomes</h2><div id="refund-chart"></div></div>
+          <div class="panel"><div class="panel-head"><h2>Needs your decision</h2><button class="link" type="button" data-open="refunds">Open inbox</button></div><div id="next-up"></div></div>
+          <div class="panel"><div class="panel-head"><h2>Recent activity</h2><button class="link" type="button" data-open="activity">See all</button></div><ul id="recent" class="feed"></ul></div>
         </div>
       </section>
 
-      <section id="refunds" class="tab-page">
-        <div id="pending" class="cards"></div>
-      </section>
-
-      <section id="orders-tab" class="tab-page panel" hidden>
-        <input id="search" placeholder="Search by customer, item, order number or status">
-        <div id="filters" class="chips"></div>
-        <p id="count" class="muted"></p>
-        <div class="scroll">
-          <table>
-            <thead id="head"></thead>
-            <tbody id="orders"></tbody>
-          </table>
+      <section id="refunds" class="page" hidden>
+        <div id="inbox" class="inbox">
+          <div class="queue panel">
+            <div class="queue-head"><strong id="queue-total"></strong>
+              <select id="queue-sort" aria-label="Sort requests"><option value="old">Oldest first</option><option value="new">Newest first</option><option value="high">Highest amount</option></select></div>
+            <div id="pending" class="queue-list"></div>
+          </div>
+          <div id="review" class="review panel"></div>
         </div>
       </section>
 
-      <section id="customers" class="tab-page" hidden>
+      <section id="orders-tab" class="page" hidden>
+        <div class="panel table-panel">
+          <div class="toolbar">
+            <div class="search grow"><i data-icon="search"></i><input id="search" type="search" placeholder="Search by customer, item, order number or status" aria-label="Search orders"></div>
+            <button id="export" class="btn outline" type="button"><i data-icon="download"></i> Export CSV</button>
+          </div>
+          <div id="filters" class="chips"></div>
+          <p id="count" class="muted small-text"></p>
+          <div class="scroll"><table><thead id="head"></thead><tbody id="orders"></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="customers" class="page" hidden>
+        <div class="toolbar">
+          <div class="search grow"><i data-icon="search"></i><input id="c-search" type="search" placeholder="Search customers" aria-label="Search customers"></div>
+          <select id="c-sort" aria-label="Sort customers"><option value="name">Name A–Z</option><option value="spent">Highest spend</option><option value="refunds">Most refunds</option></select>
+        </div>
         <div id="customer-cards" class="cards"></div>
       </section>
 
-      <section id="policies" class="tab-page" hidden>
+      <section id="assistant" class="page assist" hidden>
+        <aside class="panel assist-side">
+          <label for="a-customer">Who are you asking about?</label>
+          <select id="a-customer"></select>
+          <small id="a-email"></small>
+          <div class="search"><i data-icon="search"></i><input id="a-search" type="search" placeholder="Search name, item or order" aria-label="Search orders"></div>
+          <div id="a-filters" class="chips"></div>
+          <div id="a-orders" class="assist-list"></div>
+        </aside>
+        <div class="chat-pane">
+          <div class="chat-head">
+            <span class="bot"><i data-icon="spark"></i><i class="online"></i></span>
+            <div class="grow"><strong id="a-title">Staff assistant</strong><small>Look-up only · Decide refunds in Refunds</small></div>
+            <div class="menu-wrap"><button id="a-history" class="icon-btn" type="button" title="Saved chats" aria-label="Saved chats" aria-expanded="false"><i data-icon="history"></i><span class="count"></span></button></div>
+            <button id="a-reset" class="icon-btn" type="button" title="New chat" aria-label="New chat"><i data-icon="plus"></i></button>
+          </div>
+          <div id="a-chat" class="chat-log" aria-live="polite"></div>
+          <div class="chat-foot">
+            <div id="a-suggestions" class="quick"></div>
+            <form id="a-form" class="composer">
+              <input id="a-message" maxlength="1000" placeholder="Ask about any customer or order" aria-label="Message" autocomplete="off" required>
+              <button id="a-send" class="send" aria-label="Send" title="Send"><i data-icon="send"></i></button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="activity" class="page" hidden>
+        <div class="panel"><div id="log-filters" class="chips"></div><ul id="log" class="feed"></ul></div>
+      </section>
+
+      <section id="policies" class="page" hidden>
         <div id="policy-cards" class="cards"></div>
       </section>
+    </main>
+  </div>
 
-      <section id="activity" class="tab-page panel" hidden>
-        <ul id="log" class="timeline"></ul>
-      </section>
-    </div>
-  </main>
-
-  <dialog id="detail" class="panel"></dialog>
-  <div id="toast" role="status"></div>
+  <dialog id="detail" class="drawer"></dialog>
+  <dialog id="confirm" class="modal"></dialog>
+  <div id="toasts"></div>
 
   <script src="/static/common.js"></script>
   <script src="/static/assistant.js"></script>
