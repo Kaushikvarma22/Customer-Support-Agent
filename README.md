@@ -97,23 +97,17 @@ Open http://localhost:8001 for the chat and http://localhost:8001/staff for the 
 
 ## Demo logins
 
-To use the logins below, set these two lines in your `.env`:
-
-```
-CUSTOMER_PASSWORD=Customer@22
-ADMIN_TOKEN=kaushik
-```
-
-| Who | Page | Sign in with |
+| Who | Live page | Sign in with |
 |---|---|---|
-| Customer | http://localhost:8001 | A full name from the list below, password `Customer@22` |
-| Staff | http://localhost:8001/staff | Password `kaushik` |
+| Customer | https://customer-support-agent-t0a1.onrender.com | A full name from the list below, password `Customer@22` |
+| Staff | https://customer-support-agent-t0a1.onrender.com/staff | A private password, available on request |
 
 **Customer names:** Asha Rao · Vikram Shah · Meera Iyer · Rahul Nair · Fatima Khan · Daniel Joseph ·
 Priya Menon · Arjun Reddy · Sneha Kulkarni · Imran Sheikh · Lakshmi Pillai · George Mathew
 
-The customer password also works on the live demo. The staff password above is only for running it
-on your own computer; the live dashboard uses a private one.
+If you run the project yourself, the pages are at http://localhost:8001 (only while `run.bat` is
+running). For the same logins, set `CUSTOMER_PASSWORD=Customer@22` and `ADMIN_TOKEN=kaushik` in your
+`.env`.
 
 ## Settings
 
