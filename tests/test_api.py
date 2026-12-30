@@ -24,6 +24,22 @@ def test_nobody_gets_in_when_no_password_is_set(monkeypatch):
     assert client.get("/admin/refunds", headers={"X-Admin-Token": ""}).status_code == 401
 
 
+def test_staff_stay_signed_in_after_a_reload(db):
+    staff = TestClient(app)
+    assert staff.post("/staff/login", json={"password": "guess"}).status_code == 401
+    assert staff.post("/staff/login", json={"password": STAFF["X-Admin-Token"]}).status_code == 200
+    # A new request with the cookie, and no password header, is what a reload does.
+    assert staff.get("/admin/refunds").status_code == 200
+    staff.post("/staff/logout")
+    assert staff.get("/admin/refunds").status_code == 401
+
+
+def test_a_customer_cookie_does_not_open_the_staff_pages(db):
+    customer = TestClient(app)
+    customer.cookies.set(auth.COOKIE, auth.make_token(1))
+    assert customer.get("/admin/refunds").status_code == 401
+
+
 def test_very_long_messages_are_rejected():
     response = client.post("/chat", json={"message": "a" * 1001})
     assert response.status_code == 422

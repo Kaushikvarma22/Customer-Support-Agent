@@ -102,7 +102,7 @@ const assistantTab = (() => {
   }
 
   async function getChats(path) {
-    const response = await fetch(path, { headers: { "X-Admin-Token": password } });
+    const response = await fetch(path, { headers: password ? { "X-Admin-Token": password } : {} });
     return response.ok ? response.json() : [];
   }
 
@@ -145,7 +145,9 @@ const assistantTab = (() => {
     try {
       const response = await fetch("/admin/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Admin-Token": password },
+        headers: password
+          ? { "Content-Type": "application/json", "X-Admin-Token": password }
+          : { "Content-Type": "application/json" },
         body: JSON.stringify({ customer_id: Number(picker.value), message: text, conversation_id: conversationId }),
       });
       const data = await response.json();

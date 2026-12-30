@@ -37,6 +37,10 @@ class LoginRequest(BaseModel):
     password: str = Field(max_length=200)
 
 
+class StaffLoginRequest(BaseModel):
+    password: str = Field(max_length=200)
+
+
 class ChatRequest(BaseModel):
     # No customer number here: it comes from the sign-in, never from the request.
     message: str = Field(min_length=1, max_length=1000, examples=["Where is my order 1001?"])
@@ -67,11 +71,18 @@ def visitor_of(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def cookie_flags(request: Request) -> dict:
+    return {"httponly": True, "samesite": "strict", "secure": request.url.scheme == "https", "path": "/"}
+
+
 def staff_only(request: Request, token: str | None = Depends(staff_header)) -> None:
     visitor = visitor_of(request)
     # Checked before the password, so a blocked guesser learns nothing more.
     if limits.WRONG_PASSWORDS.full(visitor):
         raise HTTPException(429, "Too many wrong passwords. Try again in 15 minutes.")
+    # A signed cookie keeps the staff member signed in after the page is reloaded.
+    if auth.signed_in_staff(request):
+        return
     expected = os.getenv("ADMIN_TOKEN", "")
     # No password configured means nobody gets in.
     if not expected or not token or not secrets.compare_digest(token.encode(), expected.encode()):
@@ -115,15 +126,34 @@ def login(details: LoginRequest, request: Request, response: Response):
         # The same message either way, so it does not reveal which names exist.
         raise HTTPException(401, "Wrong username or password.")
     response.set_cookie(
-        auth.COOKIE, auth.make_token(customer["id"]), max_age=auth.LASTS,
-        httponly=True, samesite="strict", secure=request.url.scheme == "https",
+        auth.COOKIE, auth.make_token(customer["id"]), max_age=auth.LASTS, **cookie_flags(request),
     )
     return {"status": "signed in"}
 
 
 @app.post("/logout")
-def logout(response: Response):
-    response.delete_cookie(auth.COOKIE)
+def logout(request: Request, response: Response):
+    response.delete_cookie(auth.COOKIE, **cookie_flags(request))
+    return {"status": "signed out"}
+
+
+@app.post("/staff/login")
+def staff_login(details: StaffLoginRequest, request: Request, response: Response):
+    visitor = visitor_of(request)
+    if limits.WRONG_PASSWORDS.full(visitor):
+        raise HTTPException(429, "Too many wrong passwords. Try again in 15 minutes.")
+    if not auth.staff_password_is_right(details.password):
+        limits.WRONG_PASSWORDS.add(visitor)
+        raise HTTPException(401, "Staff password required.")
+    response.set_cookie(
+        auth.STAFF_COOKIE, auth.make_staff_token(), max_age=auth.LASTS, **cookie_flags(request),
+    )
+    return {"status": "signed in"}
+
+
+@app.post("/staff/logout")
+def staff_logout(request: Request, response: Response):
+    response.delete_cookie(auth.STAFF_COOKIE, **cookie_flags(request))
     return {"status": "signed out"}
 
 

@@ -63,13 +63,13 @@ Screenshots use made-up data.
 - **Second chance:** a rejected request can be made once more, with a fuller explanation
 - **Staff assistant:** staff can search one customer or the whole shop and ask questions about it;
   it has no refund tool
-- **Customer sign-in:** a signed, HTTP-only cookie decides whose orders are shown
+- **Customer sign-in:** a signed, HTTP-only cookie decides whose orders are shown, and a reload keeps the person signed in
 - **Data isolation:** the app supplies the customer number to the tools, so the model cannot choose it
 - **Honest refund replies:** the result of a refund request is written by code, not by the model
 - **Action log:** order lookups, refund requests, refusals and staff decisions are recorded
 - **Limits:** caps on chat messages and on wrong staff passwords
 - **Friendly pages:** guided help in the chat, a refund inbox, clickable charts, CSV export and dark mode
-- **Tested:** 97 automated tests, including attacks that assume the model is fully manipulated
+- **Tested:** 100 automated tests, including attacks that assume the model is fully manipulated
 
 ## Architecture
 
@@ -161,6 +161,7 @@ running). For the same logins, set `CUSTOMER_PASSWORD=Customer@22` and `ADMIN_TO
 | `DATABASE_URL` | PostgreSQL connection string |
 | `ADMIN_TOKEN` | Staff password; use a long random one online |
 | `CUSTOMER_PASSWORD` | Password shared by the demo customers |
+| `SESSION_SECRET` | Optional. Signs the login cookies. If it is empty, the two passwords are used |
 | `GROQ_MODEL` | Optional, default `openai/gpt-oss-120b` |
 | `GROQ_FALLBACK_MODEL` | Optional, used at the usage limit, default `openai/gpt-oss-20b` |
 
@@ -184,7 +185,7 @@ after the tests pass.
 ```
 app/
   main.py      Web addresses and staff password check
-  auth.py      Customer sign-in
+  auth.py      Customer and staff sign-in
   history.py   Saved chats
   agent.py     LangGraph flow and instructions
   ai_key.py    Tidies the AI key and labels AI failures
@@ -202,7 +203,7 @@ evaluation/    Scripted conversations and results
 
 - All demo customers share one password, so anyone who has it can sign in as any of them. A real
   shop would give each customer their own, stored hashed.
-- Restarting the app signs everyone out.
+- A login lasts 8 hours, or until the person signs out.
 - Approving a request only changes its status. No money moves.
 - Chats are saved as plain text. Limit counts reset when the app restarts.
 - A message that asks for a refund and something else gets only the refund answer.

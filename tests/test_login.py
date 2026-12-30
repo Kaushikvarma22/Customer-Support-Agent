@@ -78,3 +78,13 @@ def test_signing_out_ends_access(db, client):
     sign_in(client)
     client.post("/logout")
     assert client.get("/me").status_code == 401
+
+
+def test_a_customer_cookie_still_works_after_the_app_restarts(db, client):
+    assert sign_in(client).status_code == 200
+    token = client.cookies.get(auth.COOKIE)
+    import importlib
+    restarted = importlib.reload(auth)
+    request = type("Request", (), {"cookies": {restarted.COOKIE: token}})()
+    assert restarted.signed_in_customer(request) == 1
+    assert client.get("/me").status_code == 200

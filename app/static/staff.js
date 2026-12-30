@@ -42,8 +42,9 @@ const ACTIONS = {
   asked_assistant: ["Staff asked the assistant", "spark", "sky"],
 };
 
-// Kept only in this page's memory; refreshing the page forgets it.
+// Sent only while signing in. After that the browser keeps a signed cookie.
 let password = "";
+let signedIn = false;
 let data = { pending: [], log: [], orders: [], policies: [] };
 let lastSeen = "";
 let filter = "All";
@@ -61,7 +62,8 @@ const countOf = (name) => data.orders.filter(FILTERS[name]).length;
 orderLinks = { has: (id) => !!orderById(id), open: (id) => showDetail(orderById(id)) };
 
 async function call(path, method = "GET", body = undefined) {
-  const headers = { "X-Admin-Token": password };
+  const headers = {};
+  if (password) headers["X-Admin-Token"] = password;
   if (body) headers["Content-Type"] = "application/json";
   const response = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
   if (response.status === 401) throw new Error("Wrong staff password.");
@@ -442,7 +444,7 @@ function renderLog() {
 async function refresh(force = false) {
   const [pending, log, orders, policies] = await Promise.all(
     [call("/admin/refunds"), call("/admin/log"), call("/admin/orders"), call("/admin/policies")]);
-  if (!password) return;  // signed out while loading
+  if (!signedIn) return;  // signed out while loading
   const seen = JSON.stringify([pending, log, orders, policies]);
   if (!force && seen === lastSeen) return;
   if (lastSeen && !force) {
@@ -464,6 +466,7 @@ async function refresh(force = false) {
 
 function signOut() {
   password = "";
+  signedIn = false;
   lastSeen = "";
   selected = null;
   filter = actor = "All";
@@ -480,6 +483,13 @@ function signOut() {
     "customer-cards", "policy-cards", "log", "detail", "confirm"]) byId(id).replaceChildren();
 }
 
+function showDesk() {
+  signedIn = true;
+  byId("welcome").hidden = true;
+  content.hidden = false;
+  openTab("overview");
+}
+
 login.onsubmit = async (event) => {
   event.preventDefault();
   const button = byId("login-btn");
@@ -488,11 +498,19 @@ login.onsubmit = async (event) => {
   button.disabled = true;
   button.textContent = "Signing in…";
   try {
-    await refresh(true);
+    const response = await fetch("/staff/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+    if (response.status === 401) throw new Error("Wrong staff password.");
+    if (response.status === 429) throw new Error("Too many wrong passwords. Try again in 15 minutes.");
+    if (!response.ok) throw new Error("That did not work. Reload and try again.");
+    password = "";
     byId("password").value = "";
-    byId("welcome").hidden = true;
-    content.hidden = false;
-    openTab("overview");
+    signedIn = true;
+    await refresh(true);
+    showDesk();
   } catch (error) {
     signOut();
     byId("login-error").textContent = error.message;
@@ -501,7 +519,23 @@ login.onsubmit = async (event) => {
   button.textContent = "Sign in";
 };
 
-byId("lock").onclick = signOut;
+byId("lock").onclick = async () => {
+  try { await fetch("/staff/logout", { method: "POST" }); } catch { /* the page still signs out */ }
+  signOut();
+};
+
+// A reload keeps the staff cookie, so open the dashboard again when it is still valid.
+(async () => {
+  try {
+    signedIn = true;
+    await refresh(true);
+    showDesk();
+  } catch {
+    signedIn = false;
+    content.hidden = true;
+    byId("welcome").hidden = false;
+  }
+})();
 byId("export").onclick = exportCsv;
 byId("reload").onclick = () => refresh(true).then(() => notify("Up to date"), (e) => notify(e.message, "bad"));
 byId("jump").onsubmit = (event) => {
@@ -527,5 +561,5 @@ for (const b of document.querySelectorAll("[data-open]")) b.onclick = () => open
 
 // New requests appear by themselves while the dashboard is open and visible.
 setInterval(() => {
-  if (password && !content.hidden && !document.hidden) refresh().catch(() => {});
+  if (signedIn && !content.hidden && !document.hidden) refresh().catch(() => {});
 }, 15000);
