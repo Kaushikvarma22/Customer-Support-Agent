@@ -472,8 +472,7 @@ function signOut() {
   filter = actor = "All";
   search.value = byId("c-search").value = "";
   data = { pending: [], log: [], orders: [], policies: [] };
-  content.hidden = true;
-  byId("welcome").hidden = false;
+  showLogin();
   byId("detail").close();
   byId("confirm").close();
   assistantTab.reset();
@@ -483,8 +482,15 @@ function signOut() {
     "customer-cards", "policy-cards", "log", "detail", "confirm"]) byId(id).replaceChildren();
 }
 
+function showLogin() {
+  byId("opening").hidden = true;
+  content.hidden = true;
+  byId("welcome").hidden = false;
+}
+
 function showDesk() {
   signedIn = true;
+  byId("opening").hidden = true;
   byId("welcome").hidden = true;
   content.hidden = false;
   openTab("overview");
@@ -532,8 +538,7 @@ byId("lock").onclick = async () => {
     showDesk();
   } catch {
     signedIn = false;
-    content.hidden = true;
-    byId("welcome").hidden = false;
+    showLogin();
   }
 })();
 byId("export").onclick = exportCsv;
