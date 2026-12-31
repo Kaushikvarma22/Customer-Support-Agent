@@ -190,10 +190,13 @@ def request_refund(form: RefundForm, customer_id: int = Depends(auth.signed_in_c
 
 @app.post("/refunds/details")
 def add_refund_details(form: RefundForm, customer_id: int = Depends(auth.signed_in_customer)):
-    if not refunds.add_details(customer_id, form.order_id, form.explanation):
+    result = refunds.add_details(customer_id, form.order_id, form.explanation)
+    if result == "missing":
         raise HTTPException(404, "There is no waiting refund request for that order.")
+    if result == "full":
+        raise HTTPException(409, "You can send staff up to 6 messages about this request.")
     return saved_reply(customer_id, form,
-                       "Your explanation was added. Staff will see it with your request.")
+                       "Your message was saved. Staff will see it with your request.")
 
 
 def saved_reply(customer_id: int, form: RefundForm, message: str) -> dict:

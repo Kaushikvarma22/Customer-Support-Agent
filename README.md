@@ -56,8 +56,8 @@ Screenshots use made-up data.
 
 - **Rules in code:** delivered orders only, within 30 days, no final sale items, at most two requests per order
 - **Human in the loop:** requests wait in a queue until staff decide, with a note to the customer
-- **Ask the customer:** staff can send one message per waiting request, and the customer's next
-  chat message goes back to staff as the reply
+- **Ask the customer:** staff can send one message per waiting request. The customer can send
+  staff up to 6 messages about that request, and staff see every one of them
 - **Saved chats:** customer and staff conversations are stored and can be reopened; each person
   sees only their own
 - **Second chance:** a rejected request can be made once more, with a fuller explanation
@@ -69,7 +69,7 @@ Screenshots use made-up data.
 - **Action log:** order lookups, refund requests, refusals and staff decisions are recorded
 - **Limits:** caps on chat messages and on wrong staff passwords
 - **Friendly pages:** guided help in the chat, a refund inbox, clickable charts, CSV export and dark mode
-- **Tested:** 100 automated tests, including attacks that assume the model is fully manipulated
+- **Tested:** 101 automated tests, including attacks that assume the model is fully manipulated
 
 ## Architecture
 

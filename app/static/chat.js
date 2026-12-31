@@ -112,11 +112,15 @@ function startRefund(order) {
   if (refundFor?.id === order.id) { showView("chat"); return input.focus(); }
   input.value = "";
   if (order.refund_status === "pending") {
+    if (!canMessageStaff(order)) {
+      addMessage(`Staff already have ${STAFF_MESSAGES} messages about order ${order.id}.`, "agent");
+      return;
+    }
     if (order.staff_message) {
       addMessage(order.staff_message, "human", `Staff · ${order.item}`);
       replyMode(order);
     } else {
-      addMessage(`What else should staff know about order ${order.id}? Type it below.`, "agent");
+      addMessage(`What else should staff know about order ${order.id}? You can send up to ${STAFF_MESSAGES} messages, including your first reason. Type the next one below.`, "agent");
       setMode(order, "Adding details for staff");
       input.placeholder = "Add more explanation";
       setSuggestions([]);
@@ -133,7 +137,8 @@ function startRefund(order) {
 
 // The next message typed goes to staff, not to the AI.
 function replyMode(order) {
-  setMode(order, "Replying to staff");
+  const left = STAFF_MESSAGES - customerMessages(order);
+  setMode(order, `Replying to staff · ${plural(left, "message")} left`);
   input.placeholder = "Write your reply to staff";
   setSuggestions([["Ask the assistant instead", endRefund]]);
 }
@@ -169,8 +174,25 @@ async function submitRefund(explanation) {
     conversationId = data.conversation_id;
     if (adding) notify("Sent to staff");
     else if (data.message.includes("was submitted")) notify("Refund request submitted");
-    endRefund();
     loadHistory();
+    await refreshAccount();
+    const latest = account.orders.find((o) => o.id === order.id);
+    // Stay with staff while more of the six messages can still be kept.
+    if (adding && latest && canMessageStaff(latest)) {
+      if (latest.staff_message) replyMode(latest);
+      else {
+        setMode(latest, "Adding details for staff");
+        input.placeholder = "Add more explanation";
+      }
+    } else {
+      endRefund();
+      if (adding && latest && !canMessageStaff(latest)) {
+        addMessage(`Staff now have all ${STAFF_MESSAGES} messages about this request.`, "agent");
+      }
+    }
+    setBusy(false);
+    chat.scrollTop = chat.scrollHeight;
+    return;
   } catch (error) {
     bubble.textContent = error.message || "Please explain in a few more words and try again.";
     bubble.classList.add("error");
@@ -187,7 +209,8 @@ function refundButton(order) {
     el("button", { class: `btn small ${style}`, type: "button", text, onclick });
   if (order.final_sale) return button("Why no refund?", () => explainFinalSale(order), "quiet");
   if (awaitingReply(order)) return button("Reply to staff", () => startRefund(order), "warm");
-  if (order.refund_status === "pending") return button("Add details", () => startRefund(order));
+  if (canMessageStaff(order)) return button(order.staff_message ? "Message staff" : "Add details", () => startRefund(order));
+  if (order.refund_status === "pending") return button("Message limit reached", () => startRefund(order), "quiet");
   if (order.refund_problem) {
     return button("Why no refund?", () => addMessage(`Order ${order.id}: ${order.refund_problem}`, "agent"), "quiet");
   }

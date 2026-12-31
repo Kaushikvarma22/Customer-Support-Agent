@@ -168,8 +168,12 @@ function reasonThread(reason, staffMessage) {
   return el("div", { class: "thread" }, ...lines);
 }
 
+const STAFF_MESSAGES = 6;  // the reason, plus later messages kept for staff
+const requestReason = (o) => o.refund_reason ?? o.reason ?? "";
+const customerMessages = (o) => 1 + (requestReason(o).match(/\n(?:Added later|Reply to staff): /g) || []).length;
+const canMessageStaff = (o) => o.refund_status === "pending" && customerMessages(o) < STAFF_MESSAGES;
 const awaitingReply = (o) => o.refund_status === "pending" && !!o.staff_message
-  && !(o.refund_reason ?? o.reason ?? "").includes("\nReply to staff: ");
+  && !requestReason(o).includes("\nReply to staff: ");
 
 function orderDetails(order) {
   return [

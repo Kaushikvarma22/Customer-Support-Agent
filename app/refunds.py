@@ -10,6 +10,8 @@ from app.db import connect, log_action
 
 REFUND_WINDOW_DAYS = 30
 MAX_REQUESTS = 2  # the first request, and one more if it is rejected
+CUSTOMER_MESSAGES = 6  # the reason, plus later messages kept for staff
+REASON_LIMIT = 4000  # enough room for those six messages
 
 
 def why_not_refundable(order: dict | None, last_status: str | None, requests: int | None,
@@ -103,21 +105,38 @@ def request_refund(customer_id: int, order_id: int | None, reason: str = "", ite
             + (" This was your last request for this order." if last else ""))
 
 
-def add_details(customer_id: int, order_id: int, details: str) -> bool:
-    """Add to the reason of the customer's own waiting request. False if there is none."""
+def customer_message_count(reason: str) -> int:
+    """The first reason, plus each later message kept for staff."""
+    return 1 + reason.count("\nAdded later: ") + reason.count("\nReply to staff: ")
+
+
+def add_details(customer_id: int, order_id: int, details: str) -> str:
+    """Keep another customer message for staff.
+
+    Returns "saved", "full" when six messages are already kept, or "missing".
+    """
     with connect() as conn:
+        current = conn.execute(
+            "SELECT r.reason FROM refund_requests r JOIN orders o ON o.id = r.order_id "
+            "WHERE r.order_id = %s AND r.status = 'pending' AND o.customer_id = %s",
+            (order_id, customer_id),
+        ).fetchone()
+        if not current:
+            return "missing"
+        if customer_message_count(current["reason"]) >= CUSTOMER_MESSAGES:
+            return "full"
         row = conn.execute(
             "UPDATE refund_requests r SET reason = left(r.reason || "
             "  CASE WHEN r.staff_message <> '' AND position(E'\\nReply to staff: ' in r.reason) = 0 "
-            "  THEN E'\\nReply to staff: ' ELSE E'\\nAdded later: ' END || %s, 2000) FROM orders o "
+            "  THEN E'\\nReply to staff: ' ELSE E'\\nAdded later: ' END || %s, %s) FROM orders o "
             "WHERE r.order_id = %s AND r.status = 'pending' AND o.id = r.order_id "
             "AND o.customer_id = %s RETURNING r.id",
-            (details, order_id, customer_id),
+            (details, REASON_LIMIT, order_id, customer_id),
         ).fetchone()
         if row:
             log_action(conn, "customer", "refund_details_added", customer_id, order_id,
                        f"request #{row['id']}")
-    return row is not None
+    return "saved" if row else "missing"
 
 
 def message_customer(request_id: int, message: str) -> bool:

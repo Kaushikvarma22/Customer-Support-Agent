@@ -131,3 +131,19 @@ def test_an_answer_to_staff_is_marked_as_a_reply(db):
         "Reply to staff: the left shoe",
         "Added later: and the lace",
     ]
+
+
+def test_staff_keep_six_customer_messages_and_refuse_a_seventh(db):
+    client = signed_in()
+    ask_for_refund(client, "it arrived damaged")
+    for number in range(2, 7):
+        response = client.post("/refunds/details", json={
+            "order_id": 1001, "explanation": f"more detail {number}"})
+        assert response.status_code == 200
+    seventh = client.post("/refunds/details", json={
+        "order_id": 1001, "explanation": "one message too many"})
+    reason = my_order(client)["refund_reason"]
+    assert seventh.status_code == 409
+    assert "6 messages" in seventh.json()["detail"]
+    assert refunds.customer_message_count(reason) == 6
+    assert "one message too many" not in reason
