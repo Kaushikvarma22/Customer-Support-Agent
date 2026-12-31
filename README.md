@@ -111,8 +111,9 @@ Six more tests send trick messages to the real model (`pytest -m live`).
 32 scripted conversations check both the reply and what was saved in the database
 ([evaluation/run_eval.py](evaluation/run_eval.py)).
 
-The latest code has been run on **16 of the 32: all 16 passed**. The rest are waiting for the free
-AI usage limit. See [evaluation/results.md](evaluation/results.md).
+The latest run on 29 December 2026 covered all 32 cases: **31 passed**. One case failed:
+“Money back, own words”, where the assistant asked for a reason and did not file the request.
+See [evaluation/results.md](evaluation/results.md).
 
 The questions were written by the person who built the agent, so this is a regression check, not a
 measure of real-world accuracy.
