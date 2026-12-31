@@ -117,13 +117,15 @@ def add_details(customer_id: int, order_id: int, details: str) -> str:
     """
     with connect() as conn:
         current = conn.execute(
-            "SELECT r.reason FROM refund_requests r JOIN orders o ON o.id = r.order_id "
+            "SELECT r.reason, r.staff_message FROM refund_requests r JOIN orders o ON o.id = r.order_id "
             "WHERE r.order_id = %s AND r.status = 'pending' AND o.customer_id = %s",
             (order_id, customer_id),
         ).fetchone()
         if not current:
             return "missing"
-        if customer_message_count(current["reason"]) >= CUSTOMER_MESSAGES:
+        answering_staff = current["staff_message"] and "\nReply to staff: " not in current["reason"]
+        # A reply to a staff question is kept even after the six earlier messages.
+        if customer_message_count(current["reason"]) >= CUSTOMER_MESSAGES and not answering_staff:
             return "full"
         row = conn.execute(
             "UPDATE refund_requests r SET reason = left(r.reason || "

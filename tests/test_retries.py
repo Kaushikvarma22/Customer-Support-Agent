@@ -147,3 +147,9 @@ def test_staff_keep_six_customer_messages_and_refuse_a_seventh(db):
     assert "6 messages" in seventh.json()["detail"]
     assert refunds.customer_message_count(reason) == 6
     assert "one message too many" not in reason
+
+    refunds.message_customer(newest_id(), "What is the serial number?")
+    reply = client.post("/refunds/details", json={
+        "order_id": 1001, "explanation": "The serial number is AB-1001."})
+    assert reply.status_code == 200
+    assert "Reply to staff: The serial number is AB-1001." in my_order(client)["refund_reason"]

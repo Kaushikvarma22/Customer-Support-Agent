@@ -112,7 +112,7 @@ function startRefund(order) {
   if (refundFor?.id === order.id) { showView("chat"); return input.focus(); }
   input.value = "";
   if (order.refund_status === "pending") {
-    if (!canMessageStaff(order)) {
+    if (!canMessageStaff(order) && !awaitingReply(order)) {
       addMessage(`Staff already have ${STAFF_MESSAGES} messages about order ${order.id}.`, "agent");
       return;
     }
@@ -186,7 +186,7 @@ async function submitRefund(explanation) {
       }
     } else {
       endRefund();
-      if (adding && latest && !canMessageStaff(latest)) {
+      if (adding && latest && !canMessageStaff(latest) && !latest.staff_message) {
         addMessage(`Staff now have all ${STAFF_MESSAGES} messages about this request.`, "agent");
       }
     }
@@ -419,10 +419,17 @@ async function refreshAccount() {
   } catch { /* the old list stays on screen */ }
 }
 
-// Picks up staff decisions while the page is open.
+// Picks up staff questions and decisions while the customer page is open.
+function watchAccount() {
+  if (account && !busy) refreshAccount();
+}
 setInterval(() => {
-  if (account && !busy && !document.hidden) refreshAccount();
-}, 20000);
+  if (!document.hidden) watchAccount();
+}, 4000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) watchAccount();
+});
+window.addEventListener("focus", watchAccount);
 
 function expired() {
   setBusy(false);
